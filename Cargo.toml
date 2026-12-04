@@ -1,0 +1,30 @@
+[package]
+name = "voxscreen"
+version = "1.0.0"
+edition = "2021"
+description = "Native macOS screen, internal system audio, and microphone recorder written in Rust"
+authors = ["Warren Martin <https://github.com/WarrenMartin>"]
+license = "MIT"
+repository = "https://github.com/WarrenMartin/VoxScreen"
+documentation = "https://github.com/WarrenMartin/VoxScreen#readme"
+readme = "README.md"
+keywords = ["macos", "screen-recorder", "screencapturekit", "audio", "rust"]
+categories = ["multimedia::video", "multimedia::audio"]
+
+[[bin]]
+name = "VoxScreen"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = "0.4"
+
+[build-dependencies]
+cc = "1.2"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
