@@ -36,7 +36,10 @@ impl AudioMode {
     pub fn file_extension(self) -> &'static str {
         match self {
             AudioMode::Mixed => "mp4",
+            #[cfg(target_os = "macos")]
             AudioMode::SeparateTracks => "mov",
+            #[cfg(not(target_os = "macos"))]
+            AudioMode::SeparateTracks => "mp4",
         }
     }
 }
@@ -69,25 +72,53 @@ impl Default for AppConfig {
 
 pub fn default_output_dir() -> PathBuf {
     if let Some(root) = custom_data_root() {
-        root.join("Recordings")
-    } else if let Ok(home) = std::env::var("HOME") {
-        PathBuf::from(home).join("Movies").join("VoxScreen")
-    } else {
-        PathBuf::from("/tmp/VoxScreen")
+        return root.join("Recordings");
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(profile) = std::env::var("USERPROFILE") {
+            return PathBuf::from(profile).join("Videos").join("VoxScreen");
+        }
+        return std::env::temp_dir().join("VoxScreen");
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        if let Ok(home) = std::env::var("HOME") {
+            PathBuf::from(home).join("Movies").join("VoxScreen")
+        } else {
+            PathBuf::from("/tmp/VoxScreen")
+        }
     }
 }
 
 pub fn config_file_path() -> PathBuf {
     if let Some(root) = custom_data_root() {
-        root.join("config").join("settings.json")
-    } else if let Ok(home) = std::env::var("HOME") {
-        PathBuf::from(home)
-            .join("Library")
-            .join("Application Support")
+        return root.join("config").join("settings.json");
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            return PathBuf::from(appdata).join("VoxScreen").join("settings.json");
+        }
+        return std::env::temp_dir()
             .join("VoxScreen")
-            .join("settings.json")
-    } else {
-        PathBuf::from("/tmp/VoxScreen/settings.json")
+            .join("settings.json");
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        if let Ok(home) = std::env::var("HOME") {
+            PathBuf::from(home)
+                .join("Library")
+                .join("Application Support")
+                .join("VoxScreen")
+                .join("settings.json")
+        } else {
+            PathBuf::from("/tmp/VoxScreen/settings.json")
+        }
     }
 }
 
@@ -147,7 +178,10 @@ mod tests {
     #[test]
     fn test_audio_mode_extensions() {
         assert_eq!(AudioMode::Mixed.file_extension(), "mp4");
+        #[cfg(target_os = "macos")]
         assert_eq!(AudioMode::SeparateTracks.file_extension(), "mov");
+        #[cfg(not(target_os = "macos"))]
+        assert_eq!(AudioMode::SeparateTracks.file_extension(), "mp4");
         assert_eq!(AudioMode::from_u32(0), AudioMode::Mixed);
         assert_eq!(AudioMode::from_u32(1), AudioMode::SeparateTracks);
     }
@@ -162,7 +196,8 @@ mod tests {
             ..Default::default()
         };
         let p1 = cfg.generate_recording_path().unwrap();
-        assert_eq!(p1.extension().and_then(|s| s.to_str()), Some("mov"));
+        let expected_ext = AudioMode::SeparateTracks.file_extension();
+        assert_eq!(p1.extension().and_then(|s| s.to_str()), Some(expected_ext));
         fs::write(&p1, b"test").unwrap();
         let p2 = cfg.generate_recording_path().unwrap();
         assert_ne!(p1, p2);

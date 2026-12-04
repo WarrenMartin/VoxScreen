@@ -2,13 +2,13 @@
 name = "voxscreen"
 version = "1.0.0"
 edition = "2021"
-description = "Native macOS screen, internal system audio, and microphone recorder written in Rust"
+description = "Native macOS & Windows screen, internal system audio, and microphone recorder with on-device transcription written in Rust"
 authors = ["Warren Martin <https://github.com/WarrenMartin>"]
 license = "MIT"
 repository = "https://github.com/WarrenMartin/VoxScreen"
 documentation = "https://github.com/WarrenMartin/VoxScreen#readme"
 readme = "README.md"
-keywords = ["macos", "screen-recorder", "screencapturekit", "audio", "rust"]
+keywords = ["macos", "windows", "screen-recorder", "audio", "rust"]
 categories = ["multimedia::video", "multimedia::audio"]
 
 [[bin]]
