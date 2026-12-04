@@ -86,9 +86,17 @@ static bool vs_extract_stereo_f32(
         return false;
     }
 
-    AudioBufferList *abl = (AudioBufferList *)malloc(ablSizeNeeded);
-    if (!abl) {
-        return false;
+    uint8_t stackAblBuf[512];
+    AudioBufferList *abl = NULL;
+    bool ablOnHeap = false;
+    if (ablSizeNeeded <= sizeof(stackAblBuf)) {
+        abl = (AudioBufferList *)stackAblBuf;
+    } else {
+        abl = (AudioBufferList *)malloc(ablSizeNeeded);
+        if (!abl) {
+            return false;
+        }
+        ablOnHeap = true;
     }
 
     CMBlockBufferRef blockBuf = NULL;
@@ -103,7 +111,7 @@ static bool vs_extract_stereo_f32(
         &blockBuf
     );
     if (st != noErr || abl->mNumberBuffers == 0) {
-        free(abl);
+        if (ablOnHeap) free(abl);
         if (blockBuf) CFRelease(blockBuf);
         return false;
     }
@@ -119,10 +127,9 @@ static bool vs_extract_stereo_f32(
             const float *ch0 = (const float *)abl->mBuffers[0].mData;
             uint32_t avail0 = ch0 ? (uint32_t)(abl->mBuffers[0].mDataByteSize / sizeof(float)) : 0;
             if (frames > avail0) frames = avail0;
-            const float *ch1 = (abl->mNumberBuffers > 1 && abl->mBuffers[1].mData)
-                ? (const float *)abl->mBuffers[1].mData
-                : ch0;
-            uint32_t avail1 = ch1 ? (uint32_t)(abl->mBuffers[abl->mNumberBuffers > 1 ? 1 : 0].mDataByteSize / sizeof(float)) : 0;
+            bool hasCh1 = (abl->mNumberBuffers > 1 && abl->mBuffers[1].mData != NULL);
+            const float *ch1 = hasCh1 ? (const float *)abl->mBuffers[1].mData : ch0;
+            uint32_t avail1 = ch1 ? (uint32_t)(abl->mBuffers[hasCh1 ? 1 : 0].mDataByteSize / sizeof(float)) : 0;
             if (frames > avail1) frames = avail1;
 
             for (uint32_t i = 0; i < frames; i++) {
@@ -146,9 +153,10 @@ static bool vs_extract_stereo_f32(
             const int16_t *ch0 = (const int16_t *)abl->mBuffers[0].mData;
             uint32_t avail0 = ch0 ? (uint32_t)(abl->mBuffers[0].mDataByteSize / sizeof(int16_t)) : 0;
             if (frames > avail0) frames = avail0;
-            const int16_t *ch1 = (abl->mNumberBuffers > 1 && abl->mBuffers[1].mData)
-                ? (const int16_t *)abl->mBuffers[1].mData
-                : ch0;
+            bool hasCh1 = (abl->mNumberBuffers > 1 && abl->mBuffers[1].mData != NULL);
+            const int16_t *ch1 = hasCh1 ? (const int16_t *)abl->mBuffers[1].mData : ch0;
+            uint32_t avail1 = ch1 ? (uint32_t)(abl->mBuffers[hasCh1 ? 1 : 0].mDataByteSize / sizeof(int16_t)) : 0;
+            if (frames > avail1) frames = avail1;
             for (uint32_t i = 0; i < frames; i++) {
                 out_stereo[i * 2] = (float)ch0[i] * scale;
                 out_stereo[i * 2 + 1] = (float)ch1[i] * scale;
@@ -170,9 +178,10 @@ static bool vs_extract_stereo_f32(
             const int32_t *ch0 = (const int32_t *)abl->mBuffers[0].mData;
             uint32_t avail0 = ch0 ? (uint32_t)(abl->mBuffers[0].mDataByteSize / sizeof(int32_t)) : 0;
             if (frames > avail0) frames = avail0;
-            const int32_t *ch1 = (abl->mNumberBuffers > 1 && abl->mBuffers[1].mData)
-                ? (const int32_t *)abl->mBuffers[1].mData
-                : ch0;
+            bool hasCh1 = (abl->mNumberBuffers > 1 && abl->mBuffers[1].mData != NULL);
+            const int32_t *ch1 = hasCh1 ? (const int32_t *)abl->mBuffers[1].mData : ch0;
+            uint32_t avail1 = ch1 ? (uint32_t)(abl->mBuffers[hasCh1 ? 1 : 0].mDataByteSize / sizeof(int32_t)) : 0;
+            if (frames > avail1) frames = avail1;
             for (uint32_t i = 0; i < frames; i++) {
                 out_stereo[i * 2] = (float)ch0[i] * scale;
                 out_stereo[i * 2 + 1] = (float)ch1[i] * scale;
@@ -193,7 +202,7 @@ static bool vs_extract_stereo_f32(
     }
 
     *out_frames = frames;
-    free(abl);
+    if (ablOnHeap) free(abl);
     if (blockBuf) CFRelease(blockBuf);
     return frames > 0;
 }
