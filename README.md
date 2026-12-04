@@ -1,6 +1,7 @@
 # VoxScreen
 
 [![CI](https://github.com/WarrenMartin/VoxScreen/actions/workflows/ci.yml/badge.svg)](https://github.com/WarrenMartin/VoxScreen/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/WarrenMartin/VoxScreen?label=Release)](https://github.com/WarrenMartin/VoxScreen/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform: macOS 15+](https://img.shields.io/badge/Platform-macOS%2015%2B-lightgrey.svg)](https://github.com/WarrenMartin/VoxScreen)
 [![Built with Rust](https://img.shields.io/badge/Built%20with-Rust-orange.svg)](https://www.rust-lang.org/)
@@ -32,7 +33,17 @@ Created and maintained by [Warren Martin](https://github.com/WarrenMartin).
 
 ---
 
-## Quick Start
+## Installation
+
+### Download Packaged Release (Recommended)
+
+1. Download the latest `VoxScreen-*.dmg` from [**GitHub Releases**](https://github.com/WarrenMartin/VoxScreen/releases/latest).
+2. Open the `.dmg` and drag **VoxScreen.app** into **Applications**.
+3. Verify the checksum (optional):
+   ```bash
+   shasum -a 256 -c SHA256SUMS.txt
+   ```
+4. Since VoxScreen is currently ad-hoc signed, if macOS Gatekeeper blocks the first launch, right-click **VoxScreen.app → Open** (or run `xattr -dr com.apple.quarantine /Applications/VoxScreen.app`).
 
 ### Clone & Run from Source
 
