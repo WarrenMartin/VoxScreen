@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="VoxScreen — Native macOS Screen, System Audio, Microphone Recorder & On-Device Transcriber">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f1320"/>
+      <stop offset="52%" stop-color="#1b2138"/>
+      <stop offset="100%" stop-color="#0d101b"/>
+    </linearGradient>
+    <radialGradient id="crimsonGlow" cx="18%" cy="50%" r="36%">
+      <stop offset="0%" stop-color="#f53848" stop-opacity="0.34"/>
+      <stop offset="60%" stop-color="#f53848" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#f53848" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="indigoGlow" cx="85%" cy="22%" r="42%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dotGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff5757"/>
+      <stop offset="100%" stop-color="#d61c33"/>
+    </linearGradient>
+    <linearGradient id="iconBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1c2236"/>
+      <stop offset="100%" stop-color="#0e111c"/>
+    </linearGradient>
+    <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="65%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f87171"/>
+    </linearGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="50%" stop-color="#818cf8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#f43f5e" stop-opacity="0.22"/>
+    </linearGradient>
+    <pattern id="subtleGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.03" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Main Card -->
+  <rect x="2" y="2" width="1196" height="336" rx="24" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="2"/>
+  <rect x="2" y="2" width="1196" height="336" rx="24" fill="url(#subtleGrid)"/>
+  <rect x="2" y="2" width="1196" height="336" rx="24" fill="url(#crimsonGlow)"/>
+  <rect x="2" y="2" width="1196" height="336" rx="24" fill="url(#indigoGlow)"/>
+
+  <!-- App Icon Mark (mirrors assets/generate_icon.m) -->
+  <g transform="translate(88, 86)">
+    <rect x="0" y="0" width="168" height="168" rx="38" fill="url(#iconBg)" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2"/>
+    <circle cx="84" cy="84" r="56" fill="none" stroke="#f53848" stroke-opacity="0.22" stroke-width="14"/>
+    <circle cx="84" cy="84" r="48" fill="none" stroke="#ffffff" stroke-opacity="0.92" stroke-width="6.5"/>
+    <circle cx="84" cy="84" r="29" fill="url(#dotGrad)"/>
+    <circle cx="75" cy="75" r="7" fill="#ffffff" fill-opacity="0.22"/>
+  </g>
+
+  <!-- Title & Tagline -->
+  <g transform="translate(298, 128)">
+    <text x="0" y="0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff" letter-spacing="-1.8">VoxScreen</text>
+
+    <!-- Version Pill -->
+    <g transform="translate(362, -46)">
+      <rect x="0" y="0" width="96" height="32" rx="16" fill="#f43f5e" fill-opacity="0.18" stroke="#fb7185" stroke-opacity="0.48" stroke-width="1.2"/>
+      <text x="48" y="21" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', monospace" font-size="14" font-weight="700" fill="#fda4af">macOS 15+</text>
+    </g>
+
+    <text x="2" y="42" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="400" fill="#cbd5e1">Native macOS screen, internal system audio &amp; microphone recorder</text>
+    <text x="2" y="72" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#94a3b8">Built in Rust &amp; Objective-C · Zero virtual audio drivers · On-device .txt &amp; .srt transcription</text>
+  </g>
+
+  <!-- Live Audio Meter Visual Accent (right side) -->
+  <g transform="translate(970, 90)" opacity="0.9">
+    <rect x="0" y="0" width="154" height="58" rx="14" fill="#0b0e18" fill-opacity="0.65" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1"/>
+    <text x="14" y="20" font-family="-apple-system, BlinkMacSystemFont, monospace" font-size="10" font-weight="600" fill="#94a3b8">SYS</text>
+    <rect x="44" y="13" width="96" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.1"/>
+    <rect x="44" y="13" width="74" height="7" rx="3.5" fill="url(#waveGrad)"/>
+    <rect x="124" y="12" width="2.5" height="9" rx="1" fill="#ffffff" fill-opacity="0.85"/>
+
+    <text x="14" y="43" font-family="-apple-system, BlinkMacSystemFont, monospace" font-size="10" font-weight="600" fill="#94a3b8">MIC</text>
+    <rect x="44" y="36" width="96" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.1"/>
+    <rect x="44" y="36" width="60" height="7" rx="3.5" fill="url(#waveGrad)"/>
+    <rect x="110" y="35" width="2.5" height="9" rx="1" fill="#ffffff" fill-opacity="0.85"/>
+  </g>
+
+  <!-- Feature Pills Footer -->
+  <g transform="translate(298, 240)">
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="176" height="36" rx="18" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="88" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" font-weight="600" fill="#e2e8f0">Zero Virtual Drivers</text>
+    </g>
+    <g transform="translate(190, 0)">
+      <rect x="0" y="0" width="212" height="36" rx="18" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="106" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" font-weight="600" fill="#e2e8f0">Mixed .mp4 &amp; Multi-Track</text>
+    </g>
+    <g transform="translate(416, 0)">
+      <rect x="0" y="0" width="214" height="36" rx="18" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="107" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" font-weight="600" fill="#e2e8f0">On-Device .txt &amp; .srt</text>
+    </g>
+    <g transform="translate(644, 0)">
+      <rect x="0" y="0" width="182" height="36" rx="18" fill="#ffffff" fill-opacity="0.06" stroke="#ffffff" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="91" y="23" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif" font-size="13" font-weight="600" fill="#e2e8f0">100% Open Source</text>
+    </g>
+  </g>
+</svg>
