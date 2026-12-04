@@ -1,5 +1,5 @@
 use std::os::raw::c_char;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use crate::audio::{AudioEngine, CANONICAL_CHANNELS};
 use crate::bridge::{
@@ -20,6 +20,7 @@ struct AppState {
     current_output_path: Option<String>,
     last_recording_path: Option<String>,
     status_message: String,
+    preview_window_visible: bool,
 }
 
 impl AppState {
@@ -37,6 +38,7 @@ impl AppState {
             current_output_path: None,
             last_recording_path: None,
             status_message: "Ready to record".to_string(),
+            preview_window_visible: false,
         }
     }
 }
@@ -55,14 +57,30 @@ fn ctrl() -> &'static Controller {
     })
 }
 
+fn lock_state() -> MutexGuard<'static, AppState> {
+    ctrl().state.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn lock_audio() -> MutexGuard<'static, AudioEngine> {
+    ctrl().audio.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 pub fn init() {
     let _ = ctrl();
 }
 
 fn sync_idle_mic_monitor() {
-    // Only monitor the mic when the setup/settings window is visible (controlled by UI),
+    // Only monitor the mic when idle and the settings window is visible,
     // so macOS does not display the orange microphone indicator while idle in the menu bar.
-    bridge::set_mic_monitor(false, "");
+    let (should_monitor, mic_id) = {
+        let st = lock_state();
+        let idle = matches!(st.status, RecordingStatus::Idle | RecordingStatus::Error);
+        (
+            st.preview_window_visible && idle && st.config.capture_microphone,
+            st.config.selected_mic_id.clone(),
+        )
+    };
+    bridge::set_mic_monitor(should_monitor, &mic_id);
 }
 
 #[no_mangle]
@@ -72,15 +90,11 @@ pub extern "C" fn vs_rust_init() {
 
 #[no_mangle]
 pub extern "C" fn vs_rust_set_preview_monitor(visible: bool) {
-    let (should_monitor, mic_id) = {
-        let st = ctrl().state.lock().unwrap();
-        let idle = matches!(st.status, RecordingStatus::Idle | RecordingStatus::Error);
-        (
-            visible && idle && st.config.capture_microphone,
-            st.config.selected_mic_id.clone(),
-        )
-    };
-    bridge::set_mic_monitor(should_monitor, &mic_id);
+    {
+        let mut st = lock_state();
+        st.preview_window_visible = visible;
+    }
+    sync_idle_mic_monitor();
 }
 
 #[no_mangle]
@@ -100,7 +114,7 @@ pub extern "C" fn vs_rust_set_sources(items: *const VsSourceItem, count: u32) {
         }
     }
 
-    let mut st = ctrl().state.lock().unwrap();
+    let mut st = lock_state();
     let still_exists = list.iter().any(|s| {
         s.kind == st.selected_source_kind && s.source_id == st.selected_source_id
     });
@@ -126,7 +140,7 @@ pub extern "C" fn vs_rust_set_mics(items: *const VsMicItem, count: u32) {
         }
     }
 
-    let mut st = ctrl().state.lock().unwrap();
+    let mut st = lock_state();
     if !st.config.selected_mic_id.is_empty()
         && !list.iter().any(|m| m.device_id == st.config.selected_mic_id)
     {
@@ -138,7 +152,7 @@ pub extern "C" fn vs_rust_set_mics(items: *const VsMicItem, count: u32) {
 
 #[no_mangle]
 pub extern "C" fn vs_rust_action_toggle_record() {
-    let current_status = { ctrl().state.lock().unwrap().status };
+    let current_status = { lock_state().status };
     match current_status {
         RecordingStatus::Idle | RecordingStatus::Error => start_recording_flow(),
         RecordingStatus::Recording | RecordingStatus::Paused => vs_rust_action_stop(),
@@ -148,7 +162,7 @@ pub extern "C" fn vs_rust_action_toggle_record() {
 
 fn start_recording_flow() {
     let (start_cfg, capture_sys, capture_mic) = {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
 
         if st.config.capture_microphone {
             let mic_perm = bridge::check_mic_permission(true);
@@ -198,14 +212,14 @@ fn start_recording_flow() {
     bridge::set_mic_monitor(false, "");
 
     {
-        let mut audio = ctrl().audio.lock().unwrap();
+        let mut audio = lock_audio();
         audio.prepare_for_recording(capture_sys, capture_mic);
     }
 
     bridge::notify_ui();
 
     if let Err(err) = bridge::start_capture(&start_cfg) {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.status = RecordingStatus::Error;
         st.status_message = err;
         drop(st);
@@ -217,7 +231,7 @@ fn start_recording_flow() {
 #[no_mangle]
 pub extern "C" fn vs_rust_action_toggle_pause() {
     let target_pause = {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         match st.status {
             RecordingStatus::Recording => {
                 st.status = RecordingStatus::Paused;
@@ -244,7 +258,7 @@ pub extern "C" fn vs_rust_action_toggle_pause() {
 #[no_mangle]
 pub extern "C" fn vs_rust_action_stop() {
     let should_stop = {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         match st.status {
             RecordingStatus::Recording | RecordingStatus::Paused | RecordingStatus::Preparing => {
                 st.status = RecordingStatus::Finalizing;
@@ -264,7 +278,7 @@ pub extern "C" fn vs_rust_action_stop() {
 
 #[no_mangle]
 pub extern "C" fn vs_rust_action_select_source(kind: u32, source_id: u32) {
-    let mut st = ctrl().state.lock().unwrap();
+    let mut st = lock_state();
     if matches!(st.status, RecordingStatus::Idle | RecordingStatus::Error) {
         st.selected_source_kind = SourceKind::from_u32(kind);
         st.selected_source_id = source_id;
@@ -275,7 +289,7 @@ pub extern "C" fn vs_rust_action_select_source(kind: u32, source_id: u32) {
 pub extern "C" fn vs_rust_action_select_mic(device_id: *const c_char) {
     let id = unsafe { c_ptr_to_string(device_id) };
     {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.config.selected_mic_id = id;
         let _ = st.config.save();
     }
@@ -286,7 +300,7 @@ pub extern "C" fn vs_rust_action_select_mic(device_id: *const c_char) {
 #[no_mangle]
 pub extern "C" fn vs_rust_action_set_capture_system_audio(enabled: bool) {
     {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.config.capture_system_audio = enabled;
         let _ = st.config.save();
     }
@@ -296,7 +310,7 @@ pub extern "C" fn vs_rust_action_set_capture_system_audio(enabled: bool) {
 #[no_mangle]
 pub extern "C" fn vs_rust_action_set_capture_mic(enabled: bool) {
     {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.config.capture_microphone = enabled;
         let _ = st.config.save();
     }
@@ -307,7 +321,7 @@ pub extern "C" fn vs_rust_action_set_capture_mic(enabled: bool) {
 #[no_mangle]
 pub extern "C" fn vs_rust_action_set_audio_mode(mode: u32) {
     {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.config.audio_mode = AudioMode::from_u32(mode);
         let _ = st.config.save();
     }
@@ -317,7 +331,7 @@ pub extern "C" fn vs_rust_action_set_audio_mode(mode: u32) {
 #[no_mangle]
 pub extern "C" fn vs_rust_action_set_fps(fps: u32) {
     {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.config.fps = if fps == 30 { 30 } else { 60 };
         let _ = st.config.save();
     }
@@ -331,7 +345,7 @@ pub extern "C" fn vs_rust_action_set_output_dir(dir: *const c_char) {
         return;
     }
     {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.config.output_dir = path;
         let _ = st.config.ensure_output_dir();
         let _ = st.config.save();
@@ -342,7 +356,7 @@ pub extern "C" fn vs_rust_action_set_output_dir(dir: *const c_char) {
 
 #[no_mangle]
 pub extern "C" fn vs_rust_action_open_last_recording() {
-    let path = { ctrl().state.lock().unwrap().last_recording_path.clone() };
+    let path = { lock_state().last_recording_path.clone() };
     if let Some(p) = path {
         bridge::open_path_in_finder(&p);
     } else {
@@ -353,7 +367,7 @@ pub extern "C" fn vs_rust_action_open_last_recording() {
 #[no_mangle]
 pub extern "C" fn vs_rust_action_open_recordings_folder() {
     let dir = {
-        let st = ctrl().state.lock().unwrap();
+        let st = lock_state();
         let _ = st.config.ensure_output_dir();
         st.config.output_dir.clone()
     };
@@ -366,7 +380,7 @@ pub extern "C" fn vs_rust_get_snapshot(out_snap: *mut VsUiSnapshot) {
         return;
     }
     let (sys_lvl, sys_pk, mic_lvl, mic_pk) = {
-        let mut audio = ctrl().audio.lock().unwrap();
+        let mut audio = lock_audio();
         audio.decay_meters();
         (
             audio.sys_meter.level,
@@ -376,7 +390,7 @@ pub extern "C" fn vs_rust_get_snapshot(out_snap: *mut VsUiSnapshot) {
         )
     };
 
-    let st = ctrl().state.lock().unwrap();
+    let st = lock_state();
     let mut snap = VsUiSnapshot {
         status: st.status.as_u32(),
         elapsed_ms: st.clock.elapsed_ms(),
@@ -436,14 +450,14 @@ pub extern "C" fn vs_rust_process_audio(
     }
 
     let is_mixed_mode = {
-        ctrl().state.lock().unwrap().config.audio_mode == AudioMode::Mixed
+        lock_state().config.audio_mode == AudioMode::Mixed
     };
 
     let input =
         unsafe { std::slice::from_raw_parts(in_stereo_f32, in_frames as usize * CANONICAL_CHANNELS) };
     let is_mic = stream_kind == VS_STREAM_MICROPHONE;
 
-    let mut audio = ctrl().audio.lock().unwrap();
+    let mut audio = lock_audio();
     let (norm, mixed, mixed_pts) = audio.process_chunk(
         is_mic,
         input,
@@ -494,7 +508,7 @@ pub extern "C" fn vs_rust_flush_mixer(
         return;
     }
 
-    let mut audio = ctrl().audio.lock().unwrap();
+    let mut audio = lock_audio();
     let (mixed, mixed_pts) = audio.flush_mixer_chunk(out_mixed_cap_frames as usize);
     if !mixed.is_empty() {
         let frames = (mixed.len() / CANONICAL_CHANNELS).min(out_mixed_cap_frames as usize);
@@ -512,7 +526,7 @@ pub extern "C" fn vs_rust_flush_mixer(
 #[no_mangle]
 pub extern "C" fn vs_rust_on_capture_started() {
     {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.status = RecordingStatus::Recording;
         st.clock.start();
         st.status_message = "Recording".to_string();
@@ -530,7 +544,7 @@ pub extern "C" fn vs_rust_on_capture_stopped(
     let err_str = unsafe { c_ptr_to_string(error_msg) };
 
     {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.clock.stop();
         if success && !out_str.is_empty() {
             st.status = RecordingStatus::Idle;
@@ -552,7 +566,7 @@ pub extern "C" fn vs_rust_on_capture_stopped(
     }
 
     {
-        let mut audio = ctrl().audio.lock().unwrap();
+        let mut audio = lock_audio();
         audio.sys_meter.reset();
     }
 
@@ -564,7 +578,7 @@ pub extern "C" fn vs_rust_on_capture_stopped(
 pub extern "C" fn vs_rust_on_capture_error(error_msg: *const c_char) {
     let err_str = unsafe { c_ptr_to_string(error_msg) };
     {
-        let mut st = ctrl().state.lock().unwrap();
+        let mut st = lock_state();
         st.clock.stop();
         st.status = RecordingStatus::Error;
         st.status_message = if err_str.is_empty() {
