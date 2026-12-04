@@ -487,7 +487,8 @@ impl StereoAudioMixer {
         Some(Self::sample_to_us(start_out))
     }
 
-    /// Flush all remaining buffered samples when stopping a recording.
+    /// Flush all remaining buffered samples in a single call.
+    #[cfg(test)]
     pub fn flush(&mut self, out_mixed: &mut Vec<f32>) -> Option<i64> {
         self.flush_chunk(usize::MAX, out_mixed)
     }
