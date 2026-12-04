@@ -495,7 +495,7 @@ pub extern "C" fn vs_rust_flush_mixer(
     }
 
     let mut audio = ctrl().audio.lock().unwrap();
-    let (mixed, mixed_pts) = audio.flush_mixer();
+    let (mixed, mixed_pts) = audio.flush_mixer_chunk(out_mixed_cap_frames as usize);
     if !mixed.is_empty() {
         let frames = (mixed.len() / CANONICAL_CHANNELS).min(out_mixed_cap_frames as usize);
         let elems = frames * CANONICAL_CHANNELS;

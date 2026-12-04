@@ -443,20 +443,31 @@ impl StereoAudioMixer {
         }
     }
 
-    /// Flush all remaining buffered samples when stopping a recording.
-    pub fn flush(&mut self, out_mixed: &mut Vec<f32>) -> Option<i64> {
+    /// Flush remaining buffered samples (up to `max_frames` per call) and reset timeline anchors
+    /// once completely drained so pause/resume re-anchors cleanly.
+    pub fn flush_chunk(&mut self, max_frames: usize, out_mixed: &mut Vec<f32>) -> Option<i64> {
         out_mixed.clear();
+        if max_frames == 0 {
+            return None;
+        }
         let start_out = self.next_out_sample?;
         let end_out = match (self.sys.end_sample(), self.mic.end_sample()) {
             (Some(a), Some(b)) => a.max(b),
             (Some(a), None) => a,
             (None, Some(b)) => b,
-            (None, None) => return None,
+            (None, None) => {
+                self.next_out_sample = None;
+                return None;
+            }
         };
         if end_out <= start_out {
+            self.sys.reset();
+            self.mic.reset();
+            self.next_out_sample = None;
             return None;
         }
-        let frames_to_emit = (end_out - start_out) as usize;
+        let total_remaining = (end_out - start_out) as usize;
+        let frames_to_emit = total_remaining.min(max_frames);
         out_mixed.reserve(frames_to_emit * CANONICAL_CHANNELS);
         for i in 0..frames_to_emit {
             let sample_idx = start_out + i as i64;
@@ -465,8 +476,20 @@ impl StereoAudioMixer {
             out_mixed.push(soft_limit(sl * self.sys_gain + ml * self.mic_gain));
             out_mixed.push(soft_limit(sr * self.sys_gain + mr * self.mic_gain));
         }
-        self.next_out_sample = Some(end_out);
+        let new_pos = start_out + frames_to_emit as i64;
+        if new_pos >= end_out {
+            self.sys.reset();
+            self.mic.reset();
+            self.next_out_sample = None;
+        } else {
+            self.next_out_sample = Some(new_pos);
+        }
         Some(Self::sample_to_us(start_out))
+    }
+
+    /// Flush all remaining buffered samples when stopping a recording.
+    pub fn flush(&mut self, out_mixed: &mut Vec<f32>) -> Option<i64> {
+        self.flush_chunk(usize::MAX, out_mixed)
     }
 }
 
@@ -530,8 +553,11 @@ impl AudioEngine {
         (&self.scratch_norm, &self.scratch_mixed, mixed_pts_us)
     }
 
-    pub fn flush_mixer(&mut self) -> (&[f32], i64) {
-        let pts = self.mixer.flush(&mut self.scratch_mixed).unwrap_or(0);
+    pub fn flush_mixer_chunk(&mut self, max_frames: usize) -> (&[f32], i64) {
+        let pts = self
+            .mixer
+            .flush_chunk(max_frames, &mut self.scratch_mixed)
+            .unwrap_or(0);
         (&self.scratch_mixed, pts)
     }
 }
@@ -642,5 +668,42 @@ mod tests {
         assert!((norm_frames as i64 - 480).abs() <= 2);
         assert!(mixed.is_empty());
         assert!(engine.mic_meter.level > 0.5);
+    }
+
+    #[test]
+    fn test_mixer_chunked_flush_and_reanchor_after_pause() {
+        let mut mixer = StereoAudioMixer::default();
+        mixer.reset(true, true);
+        mixer.sys_gain = 1.0;
+        mixer.mic_gain = 1.0;
+
+        let sys_chunk = vec![0.2f32; 1000 * 2];
+        let mut out = Vec::new();
+        assert!(mixer.push_and_mix(false, 0, &sys_chunk, &mut out).is_none());
+
+        // Flush in two bounded chunks of 600 frames
+        let pts1 = mixer.flush_chunk(600, &mut out).unwrap();
+        assert_eq!(pts1, 0);
+        assert_eq!(out.len(), 600 * 2);
+
+        let pts2 = mixer.flush_chunk(600, &mut out).unwrap();
+        assert_eq!(pts2, StereoAudioMixer::sample_to_us(600));
+        assert_eq!(out.len(), 400 * 2);
+
+        // Fully drained -> next flush returns None and timeline is reset
+        assert!(mixer.flush_chunk(600, &mut out).is_none());
+
+        // Post-resume audio at adjusted PTS re-anchors cleanly without huge silence fill
+        let resumed_sys = vec![0.3f32; 480 * 2];
+        let resumed_mic = vec![0.2f32; 480 * 2];
+        assert!(mixer
+            .push_and_mix(false, 5_000_000, &resumed_sys, &mut out)
+            .is_none());
+        let resumed_pts = mixer
+            .push_and_mix(true, 5_000_000, &resumed_mic, &mut out)
+            .unwrap();
+        assert_eq!(resumed_pts, 5_000_000);
+        assert_eq!(out.len(), 480 * 2);
+        assert!((out[0] - 0.5).abs() < 1e-4);
     }
 }

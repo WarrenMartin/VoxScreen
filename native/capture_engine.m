@@ -435,6 +435,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 @property (nonatomic, assign) CMTime sessionStartPTS;
 @property (nonatomic, assign) CMTime totalPausedDuration;
 @property (nonatomic, assign) CMTime pauseAnchorPTS;
+@property (nonatomic, assign) CMTime lastRawPTS;
 @property (nonatomic, assign) CMTime lastVideoPTS;
 @property (nonatomic, assign) CMTime lastMixedAudioPTS;
 @property (nonatomic, assign) CMTime lastSysAudioPTS;
@@ -772,6 +773,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     self.sessionStartPTS = kCMTimeInvalid;
     self.totalPausedDuration = kCMTimeZero;
     self.pauseAnchorPTS = kCMTimeInvalid;
+    self.lastRawPTS = kCMTimeInvalid;
     self.lastVideoPTS = kCMTimeInvalid;
     self.lastMixedAudioPTS = kCMTimeInvalid;
     self.lastSysAudioPTS = kCMTimeInvalid;
@@ -790,13 +792,42 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     }];
 }
 
+- (void)flushMixerLocked {
+    if (self.config.audio_mode != VS_AUDIO_MODE_MIXED || !self.mixedAudioInput || !self.sessionStarted) {
+        return;
+    }
+    for (int iter = 0; iter < 64; iter++) {
+        uint32_t flushedFrames = 0;
+        int64_t flushedPtsUs = 0;
+        vs_rust_flush_mixer(_scratchMixed, VS_MAX_AUDIO_FRAMES, &flushedFrames, &flushedPtsUs);
+        if (flushedFrames == 0) {
+            break;
+        }
+        if (self.mixedAudioInput.readyForMoreMediaData) {
+            CMTime pts = CMTimeMake(flushedPtsUs, 1000000);
+            if (CMTIME_IS_VALID(self.lastMixedAudioPTS) && CMTimeCompare(pts, self.lastMixedAudioPTS) <= 0) {
+                pts = CMTimeAdd(self.lastMixedAudioPTS, CMTimeMake(1, VS_CANONICAL_SAMPLE_RATE));
+            }
+            CMSampleBufferRef sb = vs_create_pcm_sample_buffer(_scratchMixed, flushedFrames, pts, _canonicalAudioFmt);
+            if (sb) {
+                if ([self.mixedAudioInput appendSampleBuffer:sb]) {
+                    self.lastMixedAudioPTS = pts;
+                }
+                CFRelease(sb);
+            }
+        }
+    }
+}
+
 - (void)setPaused:(BOOL)paused {
     dispatch_async(self.writerQueue, ^{
         if (!self.active || self.stopping) return;
         if (paused && !self->_paused) {
+            // Flush any buffered pre-pause mixed audio before pausing so resume starts cleanly
+            [self flushMixerLocked];
             self->_paused = YES;
             self.resumePending = NO;
-            self.pauseAnchorPTS = kCMTimeInvalid;
+            self.pauseAnchorPTS = CMTIME_IS_VALID(self.lastRawPTS) ? self.lastRawPTS : kCMTimeInvalid;
         } else if (!paused && self->_paused) {
             self->_paused = NO;
             self.resumePending = YES;
@@ -851,22 +882,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     }
 
     // Flush any remaining mixed audio samples from Rust mixer before closing tracks
-    if (self.config.audio_mode == VS_AUDIO_MODE_MIXED && self.mixedAudioInput) {
-        uint32_t flushedFrames = 0;
-        int64_t flushedPtsUs = 0;
-        vs_rust_flush_mixer(_scratchMixed, VS_MAX_AUDIO_FRAMES, &flushedFrames, &flushedPtsUs);
-        if (flushedFrames > 0 && self.mixedAudioInput.readyForMoreMediaData) {
-            CMTime pts = CMTimeMake(flushedPtsUs, 1000000);
-            if (CMTIME_IS_VALID(self.lastMixedAudioPTS) && CMTimeCompare(pts, self.lastMixedAudioPTS) <= 0) {
-                pts = CMTimeAdd(self.lastMixedAudioPTS, CMTimeMake(1, VS_CANONICAL_SAMPLE_RATE));
-            }
-            CMSampleBufferRef sb = vs_create_pcm_sample_buffer(_scratchMixed, flushedFrames, pts, _canonicalAudioFmt);
-            if (sb) {
-                [self.mixedAudioInput appendSampleBuffer:sb];
-                CFRelease(sb);
-            }
-        }
-    }
+    [self flushMixerLocked];
 
     [self.videoInput markAsFinished];
     [self.mixedAudioInput markAsFinished];
@@ -974,6 +990,10 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
         return;
     }
 
+    if (!CMTIME_IS_VALID(self.lastRawPTS) || CMTimeCompare(rawPTS, self.lastRawPTS) > 0) {
+        self.lastRawPTS = rawPTS;
+    }
+
     if (!self.sessionStarted) {
         self.sessionStartPTS = rawPTS;
         self.totalPausedDuration = kCMTimeZero;
@@ -1015,6 +1035,9 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     CMTime adjPTS = kCMTimeZero;
     int64_t adjPtsUs = 0;
     if (canWrite) {
+        if (!CMTIME_IS_VALID(self.lastRawPTS) || CMTimeCompare(rawPTS, self.lastRawPTS) > 0) {
+            self.lastRawPTS = rawPTS;
+        }
         adjPTS = [self adjustedPTSForRawPTS:rawPTS];
         adjPtsUs = (int64_t)llround(CMTimeGetSeconds(adjPTS) * 1000000.0);
         if (adjPtsUs < 0) adjPtsUs = 0;
