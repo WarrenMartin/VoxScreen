@@ -11,8 +11,16 @@ permissions:
 
 jobs:
   build-and-test:
-    name: macOS Build & Test
-    runs-on: macos-15
+    name: ${{ matrix.name }} Build & Test
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-15
+          - name: Windows
+            os: windows-latest
 
     steps:
       - name: Checkout repository
@@ -43,5 +51,15 @@ jobs:
       - name: Build release binary
         run: cargo build --release
 
-      - name: Smoke test binary version flag
+      - name: Smoke test macOS binary
+        if: runner.os == 'macOS'
         run: ./target/release/VoxScreen --version
+
+      - name: Verify Windows release executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "target/release/VoxScreen.exe")) {
+            throw "target/release/VoxScreen.exe was not produced"
+          }
+          Get-Item "target/release/VoxScreen.exe" | Format-List Name, Length
