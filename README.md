@@ -10,6 +10,17 @@
 
 Created and maintained by [Warren Martin](https://github.com/WarrenMartin).
 
+## Why VoxScreen?
+
+| Capability | VoxScreen | QuickTime Player | OBS Studio |
+| --- | :---: | :---: | :---: |
+| Capture internal/system audio natively (no BlackHole/Loopback) | Yes | No | Requires setup |
+| Record internal audio + microphone simultaneously | Yes | No | Yes |
+| Export separate labeled audio tracks (`.mov`) for editing | Yes | No | Multi-track MKV/MOV |
+| Native macOS menu-bar footprint (~2 MB DMG) | Yes | Yes | Heavy (~300+ MB) |
+| Pause & resume with clean A/V timestamps | Yes | No | Yes |
+| Open-source (MIT) & zero telemetry | Yes | Proprietary | Open-source (GPL) |
+
 ---
 
 ## Features
@@ -104,7 +115,7 @@ VOXSCREEN_DATA_DIR="/Volumes/MySSD/VoxScreen" open /Applications/VoxScreen.app
 
 ## Architecture
 
-VoxScreen pairs a safe, testable Rust core with thin native macOS Objective-C bridges:
+VoxScreen pairs a safe, testable Rust core with thin native macOS Objective-C bridges. See **[ARCHITECTURE.md](ARCHITECTURE.md)** for the full data-flow diagram, threading model, and contributor guide.
 
 ```text
 ├── src/
@@ -142,7 +153,8 @@ cargo test
 
 Contributions, bug reports, and feature requests are welcome!
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+- Browse open [**Good First Issues**](https://github.com/WarrenMartin/VoxScreen/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) to jump right in.
+- Read [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 - Report bugs or suggest improvements on the [Issues page](https://github.com/WarrenMartin/VoxScreen/issues).
 - Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 

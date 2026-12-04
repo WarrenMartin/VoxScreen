@@ -37,8 +37,8 @@ jobs:
       - name: Run unit tests
         run: cargo test --verbose
 
-      - name: Run Clippy
-        run: cargo clippy --all-targets
+      - name: Run Clippy (deny warnings)
+        run: cargo clippy --all-targets -- -D warnings
 
       - name: Build release binary
         run: cargo build --release
