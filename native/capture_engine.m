@@ -1353,9 +1353,14 @@ void vs_open_folder_in_finder(const char *dir_path) {
 }
 
 void vs_open_privacy_settings(int kind) {
-    NSString *urlStr = (kind == 1)
-        ? @"x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
-        : @"x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
+    NSString *urlStr;
+    if (kind == 1) {
+        urlStr = @"x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone";
+    } else if (kind == 2) {
+        urlStr = @"x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition";
+    } else {
+        urlStr = @"x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture";
+    }
     dispatch_async(dispatch_get_main_queue(), ^{
         [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:urlStr]];
     });

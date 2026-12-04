@@ -94,6 +94,8 @@ cat > "${APP_BUNDLE}/Contents/Info.plist" <<EOF
     <string>VoxScreen needs Screen Recording permission to capture your display or windows and internal meeting/system audio.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>VoxScreen needs Microphone permission to record your external voice alongside your screen and meeting audio.</string>
+    <key>NSSpeechRecognitionUsageDescription</key>
+    <string>VoxScreen uses macOS Speech Recognition on-device to transcribe your recordings into text (.txt) and subtitle (.srt) files.</string>
 </dict>
 </plist>
 EOF

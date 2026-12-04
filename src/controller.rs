@@ -4,10 +4,11 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use crate::audio::{AudioEngine, CANONICAL_CHANNELS};
 use crate::bridge::{
     self, c_buf_to_string, c_ptr_to_string, copy_str_to_c_buf, VsMicItem, VsSourceItem,
-    VsStartConfig, VsUiSnapshot, VS_MIC_PERM_AUTHORIZED, VS_STREAM_MICROPHONE,
+    VsStartConfig, VsTranscriptSegment, VsUiSnapshot, VS_MIC_PERM_AUTHORIZED, VS_STREAM_MICROPHONE,
 };
 use crate::config::{AppConfig, AudioMode};
 use crate::state::{CaptureSource, MicDevice, RecordingClock, RecordingStatus, SourceKind};
+use crate::transcript::{self, TranscriptSegment};
 
 struct AppState {
     config: AppConfig,
@@ -19,6 +20,8 @@ struct AppState {
     selected_source_id: u32,
     current_output_path: Option<String>,
     last_recording_path: Option<String>,
+    last_transcript_path: Option<String>,
+    is_transcribing: bool,
     status_message: String,
     preview_window_visible: bool,
 }
@@ -37,6 +40,8 @@ impl AppState {
             selected_source_id: 0,
             current_output_path: None,
             last_recording_path: None,
+            last_transcript_path: None,
+            is_transcribing: false,
             status_message: "Ready to record".to_string(),
             preview_window_visible: false,
         }
@@ -355,8 +360,49 @@ pub extern "C" fn vs_rust_action_set_output_dir(dir: *const c_char) {
 }
 
 #[no_mangle]
+pub extern "C" fn vs_rust_action_set_auto_transcribe(enabled: bool) {
+    {
+        let mut st = lock_state();
+        st.config.auto_transcribe = enabled;
+        let _ = st.config.save();
+    }
+    bridge::notify_ui();
+}
+
+#[no_mangle]
+pub extern "C" fn vs_rust_action_transcribe_last_recording() {
+    let media_path = {
+        let mut st = lock_state();
+        if st.is_transcribing {
+            return;
+        }
+        let Some(path) = st.last_recording_path.clone() else {
+            st.status_message = "No recording available to transcribe".to_string();
+            drop(st);
+            bridge::notify_ui();
+            return;
+        };
+        st.is_transcribing = true;
+        st.status_message = "Transcribing recording...".to_string();
+        path
+    };
+    bridge::notify_ui();
+    bridge::transcribe_recording(&media_path);
+}
+
+#[no_mangle]
 pub extern "C" fn vs_rust_action_open_last_recording() {
     let path = { lock_state().last_recording_path.clone() };
+    if let Some(p) = path {
+        bridge::open_path_in_finder(&p);
+    } else {
+        vs_rust_action_open_recordings_folder();
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn vs_rust_action_open_last_transcript() {
+    let path = { lock_state().last_transcript_path.clone() };
     if let Some(p) = path {
         bridge::open_path_in_finder(&p);
     } else {
@@ -404,12 +450,17 @@ pub extern "C" fn vs_rust_get_snapshot(out_snap: *mut VsUiSnapshot) {
         fps: st.config.fps,
         selected_source_kind: st.selected_source_kind.as_u32(),
         selected_source_id: st.selected_source_id,
+        auto_transcribe: st.config.auto_transcribe,
+        is_transcribing: st.is_transcribing,
         ..Default::default()
     };
     copy_str_to_c_buf(&st.config.selected_mic_id, &mut snap.selected_mic_id);
     copy_str_to_c_buf(&st.config.output_dir, &mut snap.output_dir);
     if let Some(last) = &st.last_recording_path {
         copy_str_to_c_buf(last, &mut snap.last_recording_path);
+    }
+    if let Some(last_tx) = &st.last_transcript_path {
+        copy_str_to_c_buf(last_tx, &mut snap.last_transcript_path);
     }
     copy_str_to_c_buf(&st.status_message, &mut snap.status_message);
 
@@ -543,17 +594,25 @@ pub extern "C" fn vs_rust_on_capture_stopped(
     let out_str = unsafe { c_ptr_to_string(output_path) };
     let err_str = unsafe { c_ptr_to_string(error_msg) };
 
-    {
+    let auto_transcribe_target = {
         let mut st = lock_state();
         st.clock.stop();
         if success && !out_str.is_empty() {
             st.status = RecordingStatus::Idle;
             st.last_recording_path = Some(out_str.clone());
+            st.last_transcript_path = None;
             let file_name = std::path::Path::new(&out_str)
                 .file_name()
                 .and_then(|n| n.to_str())
                 .unwrap_or("recording");
-            st.status_message = format!("Saved {file_name}");
+            if st.config.auto_transcribe && !st.is_transcribing {
+                st.is_transcribing = true;
+                st.status_message = format!("Saved {file_name} — transcribing...");
+                Some(out_str)
+            } else {
+                st.status_message = format!("Saved {file_name}");
+                None
+            }
         } else {
             st.status = RecordingStatus::Error;
             st.status_message = if err_str.is_empty() {
@@ -561,7 +620,12 @@ pub extern "C" fn vs_rust_on_capture_stopped(
             } else {
                 err_str
             };
+            None
         }
+    };
+
+    {
+        let mut st = lock_state();
         st.current_output_path = None;
     }
 
@@ -571,6 +635,72 @@ pub extern "C" fn vs_rust_on_capture_stopped(
     }
 
     sync_idle_mic_monitor();
+    bridge::notify_ui();
+
+    if let Some(media_path) = auto_transcribe_target {
+        bridge::transcribe_recording(&media_path);
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn vs_rust_on_transcription_finished(
+    success: bool,
+    media_path: *const c_char,
+    full_text: *const c_char,
+    segments: *const VsTranscriptSegment,
+    segment_count: u32,
+    error_msg: *const c_char,
+) {
+    let media_str = unsafe { c_ptr_to_string(media_path) };
+    let text_str = unsafe { c_ptr_to_string(full_text) };
+    let err_str = unsafe { c_ptr_to_string(error_msg) };
+
+    let mut rust_segments = Vec::with_capacity(segment_count as usize);
+    if !segments.is_null() && segment_count > 0 {
+        let slice = unsafe { std::slice::from_raw_parts(segments, segment_count as usize) };
+        for s in slice {
+            rust_segments.push(TranscriptSegment {
+                start_sec: s.start_sec,
+                duration_sec: s.duration_sec,
+                text: c_buf_to_string(&s.text),
+            });
+        }
+    }
+
+    {
+        let mut st = lock_state();
+        st.is_transcribing = false;
+        if success && !media_str.is_empty() {
+            match transcript::write_transcript_files(
+                std::path::Path::new(&media_str),
+                &text_str,
+                &rust_segments,
+            ) {
+                Ok((txt_path, srt_path)) => {
+                    let txt_name = txt_path
+                        .file_name()
+                        .and_then(|n| n.to_str())
+                        .unwrap_or("transcript.txt");
+                    st.last_transcript_path = Some(txt_path.to_string_lossy().to_string());
+                    st.status_message = if srt_path.is_some() {
+                        format!("Saved transcript {txt_name} (+ .srt)")
+                    } else {
+                        format!("Saved transcript {txt_name}")
+                    };
+                }
+                Err(e) => {
+                    st.status_message = format!("Transcript note: {e}");
+                }
+            }
+        } else {
+            st.status_message = if err_str.is_empty() {
+                "Transcription failed".to_string()
+            } else {
+                err_str
+            };
+        }
+    }
+
     bridge::notify_ui();
 }
 

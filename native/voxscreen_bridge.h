@@ -34,6 +34,11 @@ extern "C" {
 #define VS_MIC_PERM_DENIED 1
 #define VS_MIC_PERM_AUTHORIZED 2
 
+// Speech recognition permission states
+#define VS_SPEECH_PERM_NOT_DETERMINED 0
+#define VS_SPEECH_PERM_DENIED 1
+#define VS_SPEECH_PERM_AUTHORIZED 2
+
 // Canonical audio format shared between Rust and ObjC
 #define VS_CANONICAL_SAMPLE_RATE 48000
 #define VS_CANONICAL_CHANNELS 2
@@ -64,6 +69,12 @@ typedef struct {
 } VsStartConfig;
 
 typedef struct {
+    double start_sec;
+    double duration_sec;
+    char text[128];
+} VsTranscriptSegment;
+
+typedef struct {
     uint32_t status;
     uint64_t elapsed_ms;
     float system_level;
@@ -80,6 +91,9 @@ typedef struct {
     char output_dir[1024];
     char last_recording_path[1024];
     char status_message[256];
+    bool auto_transcribe;
+    bool is_transcribing;
+    char last_transcript_path[1024];
 } VsUiSnapshot;
 
 // =========================================================================
@@ -99,10 +113,12 @@ void vs_mic_monitor_set_enabled(bool enabled, const char *device_id);
 
 void vs_open_path_in_finder(const char *path);
 void vs_open_folder_in_finder(const char *dir_path);
-void vs_open_privacy_settings(int kind); // 0 = Screen Recording, 1 = Microphone
+void vs_open_privacy_settings(int kind); // 0 = Screen Recording, 1 = Microphone, 2 = Speech Recognition
 bool vs_check_screen_permission(bool prompt);
 int vs_check_mic_permission(bool prompt);
+int vs_check_speech_permission(bool prompt);
 void vs_choose_output_folder(const char *initial_dir);
+void vs_transcribe_recording(const char *media_path);
 
 // =========================================================================
 // Functions implemented in Rust (called by Objective-C)
@@ -124,7 +140,10 @@ void vs_rust_action_set_capture_mic(bool enabled);
 void vs_rust_action_set_audio_mode(uint32_t mode);
 void vs_rust_action_set_fps(uint32_t fps);
 void vs_rust_action_set_output_dir(const char *dir);
+void vs_rust_action_set_auto_transcribe(bool enabled);
+void vs_rust_action_transcribe_last_recording(void);
 void vs_rust_action_open_last_recording(void);
+void vs_rust_action_open_last_transcript(void);
 void vs_rust_action_open_recordings_folder(void);
 
 void vs_rust_get_snapshot(VsUiSnapshot *out_snap);
@@ -163,6 +182,14 @@ void vs_rust_flush_mixer(
 void vs_rust_on_capture_started(void);
 void vs_rust_on_capture_stopped(bool success, const char *output_path, const char *error_msg);
 void vs_rust_on_capture_error(const char *error_msg);
+void vs_rust_on_transcription_finished(
+    bool success,
+    const char *media_path,
+    const char *full_text,
+    const VsTranscriptSegment *segments,
+    uint32_t segment_count,
+    const char *error_msg
+);
 
 #ifdef __cplusplus
 }

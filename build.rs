@@ -23,11 +23,13 @@ fn main() {
     println!("cargo:rerun-if-changed=native/voxscreen_bridge.h");
     println!("cargo:rerun-if-changed=native/voxscreen_internal.h");
     println!("cargo:rerun-if-changed=native/capture_engine.m");
+    println!("cargo:rerun-if-changed=native/transcriber.m");
     println!("cargo:rerun-if-changed=native/app_ui.m");
 
     let mut build = cc::Build::new();
     build
         .file("native/capture_engine.m")
+        .file("native/transcriber.m")
         .file("native/app_ui.m")
         .include("native")
         .flag("-fobjc-arc")
@@ -54,6 +56,7 @@ fn main() {
         "CoreAudio",
         "AudioToolbox",
         "QuartzCore",
+        "Speech",
     ] {
         println!("cargo:rustc-link-lib=framework={framework}");
     }

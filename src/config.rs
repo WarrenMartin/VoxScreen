@@ -49,6 +49,8 @@ pub struct AppConfig {
     pub fps: u32,
     pub selected_mic_id: String,
     pub output_dir: String,
+    #[serde(default)]
+    pub auto_transcribe: bool,
 }
 
 impl Default for AppConfig {
@@ -60,6 +62,7 @@ impl Default for AppConfig {
             fps: 60,
             selected_mic_id: String::new(),
             output_dir: default_output_dir().to_string_lossy().to_string(),
+            auto_transcribe: false,
         }
     }
 }

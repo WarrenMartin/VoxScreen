@@ -38,6 +38,14 @@ pub struct VsStartConfig {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
+pub struct VsTranscriptSegment {
+    pub start_sec: f64,
+    pub duration_sec: f64,
+    pub text: [c_char; 128],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
 pub struct VsUiSnapshot {
     pub status: u32,
     pub elapsed_ms: u64,
@@ -55,6 +63,9 @@ pub struct VsUiSnapshot {
     pub output_dir: [c_char; 1024],
     pub last_recording_path: [c_char; 1024],
     pub status_message: [c_char; 256],
+    pub auto_transcribe: bool,
+    pub is_transcribing: bool,
+    pub last_transcript_path: [c_char; 1024],
 }
 
 impl Default for VsUiSnapshot {
@@ -76,6 +87,9 @@ impl Default for VsUiSnapshot {
             output_dir: [0; 1024],
             last_recording_path: [0; 1024],
             status_message: [0; 256],
+            auto_transcribe: false,
+            is_transcribing: false,
+            last_transcript_path: [0; 1024],
         }
     }
 }
@@ -120,6 +134,7 @@ extern "C" {
     pub fn vs_open_path_in_finder(path: *const c_char);
     pub fn vs_open_folder_in_finder(dir_path: *const c_char);
     pub fn vs_check_mic_permission(prompt: bool) -> c_int;
+    pub fn vs_transcribe_recording(media_path: *const c_char);
 }
 
 pub fn run_ui() {
@@ -172,4 +187,10 @@ pub fn open_folder_in_finder(path: &str) {
 
 pub fn check_mic_permission(prompt: bool) -> i32 {
     unsafe { vs_check_mic_permission(prompt) }
+}
+
+pub fn transcribe_recording(media_path: &str) {
+    if let Ok(c_path) = CString::new(media_path) {
+        unsafe { vs_transcribe_recording(c_path.as_ptr()) };
+    }
 }

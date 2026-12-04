@@ -3,7 +3,6 @@ mod bridge;
 mod config;
 mod controller;
 mod state;
-#[allow(dead_code)]
 mod transcript;
 
 fn main() {
