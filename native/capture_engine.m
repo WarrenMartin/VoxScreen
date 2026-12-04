@@ -426,6 +426,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 @property (nonatomic, strong) dispatch_queue_t writerQueue;
 @property (nonatomic, copy) NSString *outputPath;
 @property (nonatomic, assign) VsStartConfig config;
+@property (nonatomic, assign) BOOL starting;
 @property (nonatomic, assign) BOOL active;
 @property (nonatomic, assign) BOOL stopping;
 @property (nonatomic, assign) BOOL sessionStarted;
@@ -466,15 +467,17 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 - (BOOL)startWithConfig:(VsStartConfig)cfg errorOut:(NSString **)errorOut {
     __block BOOL alreadyActive = NO;
     dispatch_sync(self.writerQueue, ^{
-        alreadyActive = self.active || self.stopping;
+        alreadyActive = self.starting || self.active || self.stopping;
+        if (!alreadyActive) {
+            self.starting = YES;
+            self.config = cfg;
+            self.outputPath = [NSString stringWithUTF8String:cfg.output_path];
+        }
     });
     if (alreadyActive) {
         if (errorOut) *errorOut = @"A recording is already in progress.";
         return NO;
     }
-
-    self.config = cfg;
-    self.outputPath = [NSString stringWithUTF8String:cfg.output_path];
 
     [SCShareableContent getShareableContentExcludingDesktopWindows:NO
                                                onScreenWindowsOnly:YES
@@ -486,7 +489,10 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
             } else {
                 msg = error ? error.localizedDescription : @"Could not query screen content.";
             }
-            vs_rust_on_capture_stopped(false, "", [msg UTF8String]);
+            dispatch_async(self.writerQueue, ^{
+                self.starting = NO;
+                vs_rust_on_capture_stopped(false, "", [msg UTF8String]);
+            });
             return;
         }
         dispatch_async(self.writerQueue, ^{
@@ -498,6 +504,10 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 }
 
 - (void)beginStreamWithShareableContent:(SCShareableContent *)content {
+    if (!self.starting || self.stopping) {
+        return;
+    }
+
     VsStartConfig cfg = self.config;
     SCContentFilter *filter = nil;
     NSInteger pixelWidth = 1920;
@@ -512,6 +522,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
             }
         }
         if (!targetWindow) {
+            self.starting = NO;
             vs_rust_on_capture_stopped(false, "", "Selected window is no longer available.");
             return;
         }
@@ -537,6 +548,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
             targetDisplay = content.displays.firstObject;
         }
         if (!targetDisplay) {
+            self.starting = NO;
             vs_rust_on_capture_stopped(false, "", "No display available to capture.");
             return;
         }
@@ -552,13 +564,16 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 
         filter = [[SCContentFilter alloc] initWithDisplay:targetDisplay excludingWindows:excluded];
 
+        // Thread-safe hardware pixel scale via CoreGraphics (avoids calling AppKit NSScreen off main thread)
         CGFloat scale = 2.0;
-        for (NSScreen *scr in [NSScreen screens]) {
-            NSNumber *num = scr.deviceDescription[@"NSScreenNumber"];
-            if (num && num.unsignedIntValue == targetDisplay.displayID) {
-                scale = scr.backingScaleFactor;
-                break;
+        CGDisplayModeRef mode = CGDisplayCopyDisplayMode(targetDisplay.displayID);
+        if (mode) {
+            size_t modeW = CGDisplayModeGetWidth(mode);
+            size_t modePixelW = CGDisplayModeGetPixelWidth(mode);
+            if (modeW > 0 && modePixelW > 0) {
+                scale = (CGFloat)modePixelW / (CGFloat)modeW;
             }
+            CGDisplayModeRelease(mode);
         }
         pixelWidth = (NSInteger)llround((double)targetDisplay.width * scale);
         pixelHeight = (NSInteger)llround((double)targetDisplay.height * scale);
@@ -589,6 +604,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     NSError *writerErr = nil;
     AVAssetWriter *writer = [AVAssetWriter assetWriterWithURL:outURL fileType:fileType error:&writerErr];
     if (!writer || writerErr) {
+        self.starting = NO;
         NSString *msg = writerErr ? writerErr.localizedDescription : @"Failed to create AVAssetWriter.";
         vs_rust_on_capture_stopped(false, "", [msg UTF8String]);
         return;
@@ -615,6 +631,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
                                                                         outputSettings:videoSettings];
     videoInput.expectsMediaDataInRealTime = YES;
     if (![writer canAddInput:videoInput]) {
+        self.starting = NO;
         vs_rust_on_capture_stopped(false, "", "Cannot add video encoder input to AVAssetWriter.");
         return;
     }
@@ -683,6 +700,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     }
 
     if (![writer startWriting]) {
+        self.starting = NO;
         NSString *msg = writer.error ? writer.error.localizedDescription : @"AVAssetWriter failed to start writing.";
         vs_rust_on_capture_stopped(false, "", [msg UTF8String]);
         return;
@@ -712,6 +730,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     NSError *addErr = nil;
     [stream addStreamOutput:self type:SCStreamOutputTypeScreen sampleHandlerQueue:self.writerQueue error:&addErr];
     if (addErr) {
+        self.starting = NO;
         [writer cancelWriting];
         vs_rust_on_capture_stopped(false, "", [addErr.localizedDescription UTF8String]);
         return;
@@ -719,6 +738,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     if (cfg.capture_system_audio) {
         [stream addStreamOutput:self type:SCStreamOutputTypeAudio sampleHandlerQueue:self.writerQueue error:&addErr];
         if (addErr) {
+            self.starting = NO;
             [writer cancelWriting];
             vs_rust_on_capture_stopped(false, "", [addErr.localizedDescription UTF8String]);
             return;
@@ -728,6 +748,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
         if (@available(macOS 15.0, *)) {
             [stream addStreamOutput:self type:SCStreamOutputTypeMicrophone sampleHandlerQueue:self.writerQueue error:&addErr];
             if (addErr) {
+                self.starting = NO;
                 [writer cancelWriting];
                 vs_rust_on_capture_stopped(false, "", [addErr.localizedDescription UTF8String]);
                 return;
@@ -742,6 +763,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     self.sysAudioInput = sysInput;
     self.micAudioInput = micInput;
     self.stream = stream;
+    self.starting = NO;
     self.active = YES;
     self.stopping = NO;
     self.sessionStarted = NO;
@@ -784,6 +806,12 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 
 - (void)stopRecording {
     dispatch_async(self.writerQueue, ^{
+        if (self.starting && !self.active) {
+            self.starting = NO;
+            self.stopping = NO;
+            vs_rust_on_capture_stopped(false, "", "Recording cancelled.");
+            return;
+        }
         if (!self.active || self.stopping) {
             return;
         }
@@ -862,6 +890,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     self.mixedAudioInput = nil;
     self.sysAudioInput = nil;
     self.micAudioInput = nil;
+    self.starting = NO;
     self.active = NO;
     self.stopping = NO;
     self.sessionStarted = NO;
@@ -1149,106 +1178,105 @@ void vs_ui_refresh_sources_async(void) {
     [SCShareableContent getShareableContentExcludingDesktopWindows:YES
                                                onScreenWindowsOnly:YES
                                                  completionHandler:^(SCShareableContent *content, NSError *error) {
-        if (error || !content) {
-            // Fallback display entry using NSScreen so UI still works before permission is granted
-            NSArray<NSScreen *> *screens = [NSScreen screens];
-            uint32_t count = (uint32_t)MAX(1, screens.count);
-            VsSourceItem *items = (VsSourceItem *)calloc(count, sizeof(VsSourceItem));
-            if (screens.count == 0) {
-                items[0].kind = VS_SOURCE_DISPLAY;
-                items[0].source_id = 0;
-                items[0].width = 1920;
-                items[0].height = 1080;
-                vs_copy_nsstring(@"Main Display", items[0].title, sizeof(items[0].title));
-                vs_copy_nsstring(@"Grant Screen Permission", items[0].subtitle, sizeof(items[0].subtitle));
-            } else {
-                for (NSUInteger i = 0; i < screens.count; i++) {
-                    NSScreen *s = screens[i];
-                    NSNumber *num = s.deviceDescription[@"NSScreenNumber"];
-                    items[i].kind = VS_SOURCE_DISPLAY;
-                    items[i].source_id = num ? num.unsignedIntValue : 0;
-                    items[i].width = (uint32_t)s.frame.size.width;
-                    items[i].height = (uint32_t)s.frame.size.height;
-                    NSString *name = s.localizedName ?: [NSString stringWithFormat:@"Display %lu", (unsigned long)(i + 1)];
-                    vs_copy_nsstring([NSString stringWithFormat:@"Display: %@", name], items[i].title, sizeof(items[i].title));
-                    vs_copy_nsstring([NSString stringWithFormat:@"%u x %u", items[i].width, items[i].height], items[i].subtitle, sizeof(items[i].subtitle));
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (error || !content) {
+                // Fallback display entry using NSScreen (called safely on main thread)
+                NSArray<NSScreen *> *screens = [NSScreen screens];
+                uint32_t count = (uint32_t)MAX(1, screens.count);
+                VsSourceItem *items = (VsSourceItem *)calloc(count, sizeof(VsSourceItem));
+                if (screens.count == 0) {
+                    items[0].kind = VS_SOURCE_DISPLAY;
+                    items[0].source_id = 0;
+                    items[0].width = 1920;
+                    items[0].height = 1080;
+                    vs_copy_nsstring(@"Main Display", items[0].title, sizeof(items[0].title));
+                    vs_copy_nsstring(@"Grant Screen Permission", items[0].subtitle, sizeof(items[0].subtitle));
+                } else {
+                    for (NSUInteger i = 0; i < screens.count; i++) {
+                        NSScreen *s = screens[i];
+                        NSNumber *num = s.deviceDescription[@"NSScreenNumber"];
+                        items[i].kind = VS_SOURCE_DISPLAY;
+                        items[i].source_id = num ? num.unsignedIntValue : 0;
+                        items[i].width = (uint32_t)s.frame.size.width;
+                        items[i].height = (uint32_t)s.frame.size.height;
+                        NSString *name = s.localizedName ?: [NSString stringWithFormat:@"Display %lu", (unsigned long)(i + 1)];
+                        vs_copy_nsstring([NSString stringWithFormat:@"Display: %@", name], items[i].title, sizeof(items[i].title));
+                        vs_copy_nsstring([NSString stringWithFormat:@"%u x %u", items[i].width, items[i].height], items[i].subtitle, sizeof(items[i].subtitle));
+                    }
                 }
-            }
-            vs_rust_set_sources(items, count);
-            dispatch_async(dispatch_get_main_queue(), ^{
+                vs_rust_set_sources(items, count);
                 vs_internal_ui_set_sources(items, count);
                 free(items);
-            });
-            return;
-        }
+                return;
+            }
 
-        pid_t myPid = [[NSProcessInfo processInfo] processIdentifier];
-        NSMutableArray<NSValue *> *packed = [NSMutableArray array];
+            pid_t myPid = [[NSProcessInfo processInfo] processIdentifier];
+            NSMutableArray<NSValue *> *packed = [NSMutableArray array];
+            NSArray<NSScreen *> *screens = [NSScreen screens];
 
-        // Displays first
-        NSUInteger dispIdx = 1;
-        for (SCDisplay *d in content.displays) {
-            VsSourceItem item;
-            memset(&item, 0, sizeof(item));
-            item.kind = VS_SOURCE_DISPLAY;
-            item.source_id = d.displayID;
-            item.width = (uint32_t)d.width;
-            item.height = (uint32_t)d.height;
-            NSString *screenName = nil;
-            for (NSScreen *s in [NSScreen screens]) {
-                NSNumber *num = s.deviceDescription[@"NSScreenNumber"];
-                if (num && num.unsignedIntValue == d.displayID) {
-                    screenName = s.localizedName;
-                    break;
+            // Displays first
+            NSUInteger dispIdx = 1;
+            for (SCDisplay *d in content.displays) {
+                VsSourceItem item;
+                memset(&item, 0, sizeof(item));
+                item.kind = VS_SOURCE_DISPLAY;
+                item.source_id = d.displayID;
+                item.width = (uint32_t)d.width;
+                item.height = (uint32_t)d.height;
+                NSString *screenName = nil;
+                for (NSScreen *s in screens) {
+                    NSNumber *num = s.deviceDescription[@"NSScreenNumber"];
+                    if (num && num.unsignedIntValue == d.displayID) {
+                        screenName = s.localizedName;
+                        break;
+                    }
                 }
+                NSString *title = screenName
+                    ? [NSString stringWithFormat:@"Display %lu — %@", (unsigned long)dispIdx, screenName]
+                    : [NSString stringWithFormat:@"Display %lu", (unsigned long)dispIdx];
+                vs_copy_nsstring(title, item.title, sizeof(item.title));
+                vs_copy_nsstring([NSString stringWithFormat:@"%ld x %ld", (long)d.width, (long)d.height], item.subtitle, sizeof(item.subtitle));
+                [packed addObject:[NSValue valueWithBytes:&item objCType:@encode(VsSourceItem)]];
+                dispIdx++;
             }
-            NSString *title = screenName
-                ? [NSString stringWithFormat:@"Display %lu — %@", (unsigned long)dispIdx, screenName]
-                : [NSString stringWithFormat:@"Display %lu", (unsigned long)dispIdx];
-            vs_copy_nsstring(title, item.title, sizeof(item.title));
-            vs_copy_nsstring([NSString stringWithFormat:@"%ld x %ld", (long)d.width, (long)d.height], item.subtitle, sizeof(item.subtitle));
-            [packed addObject:[NSValue valueWithBytes:&item objCType:@encode(VsSourceItem)]];
-            dispIdx++;
-        }
 
-        // Standard on-screen app windows
-        for (SCWindow *w in content.windows) {
-            if (!w.isOnScreen) continue;
-            if (w.windowLayer != 0) continue;
-            if (w.frame.size.width < 120 || w.frame.size.height < 80) continue;
-            if (w.owningApplication && w.owningApplication.processID == myPid) continue;
-            NSString *appName = w.owningApplication.applicationName ?: @"";
-            if ([appName isEqualToString:@"Window Server"] ||
-                [appName isEqualToString:@"Dock"] ||
-                [appName isEqualToString:@"Control Center"] ||
-                [appName isEqualToString:@"Notification Center"]) {
-                continue;
+            // Standard on-screen app windows
+            for (SCWindow *w in content.windows) {
+                if (!w.isOnScreen) continue;
+                if (w.windowLayer != 0) continue;
+                if (w.frame.size.width < 120 || w.frame.size.height < 80) continue;
+                if (w.owningApplication && w.owningApplication.processID == myPid) continue;
+                NSString *appName = w.owningApplication.applicationName ?: @"";
+                if ([appName isEqualToString:@"Window Server"] ||
+                    [appName isEqualToString:@"Dock"] ||
+                    [appName isEqualToString:@"Control Center"] ||
+                    [appName isEqualToString:@"Notification Center"]) {
+                    continue;
+                }
+                NSString *winTitle = w.title ?: @"";
+                if (winTitle.length == 0 && appName.length == 0) continue;
+
+                VsSourceItem item;
+                memset(&item, 0, sizeof(item));
+                item.kind = VS_SOURCE_WINDOW;
+                item.source_id = w.windowID;
+                item.width = (uint32_t)w.frame.size.width;
+                item.height = (uint32_t)w.frame.size.height;
+                NSString *displayTitle = winTitle.length > 0
+                    ? [NSString stringWithFormat:@"Window: %@ — %@", appName, winTitle]
+                    : [NSString stringWithFormat:@"Window: %@", appName];
+                vs_copy_nsstring(displayTitle, item.title, sizeof(item.title));
+                vs_copy_nsstring([NSString stringWithFormat:@"%u x %u", item.width, item.height], item.subtitle, sizeof(item.subtitle));
+                [packed addObject:[NSValue valueWithBytes:&item objCType:@encode(VsSourceItem)]];
             }
-            NSString *winTitle = w.title ?: @"";
-            if (winTitle.length == 0 && appName.length == 0) continue;
 
-            VsSourceItem item;
-            memset(&item, 0, sizeof(item));
-            item.kind = VS_SOURCE_WINDOW;
-            item.source_id = w.windowID;
-            item.width = (uint32_t)w.frame.size.width;
-            item.height = (uint32_t)w.frame.size.height;
-            NSString *displayTitle = winTitle.length > 0
-                ? [NSString stringWithFormat:@"Window: %@ — %@", appName, winTitle]
-                : [NSString stringWithFormat:@"Window: %@", appName];
-            vs_copy_nsstring(displayTitle, item.title, sizeof(item.title));
-            vs_copy_nsstring([NSString stringWithFormat:@"%u x %u", item.width, item.height], item.subtitle, sizeof(item.subtitle));
-            [packed addObject:[NSValue valueWithBytes:&item objCType:@encode(VsSourceItem)]];
-        }
+            uint32_t total = (uint32_t)packed.count;
+            VsSourceItem *items = (VsSourceItem *)calloc(MAX(1, total), sizeof(VsSourceItem));
+            for (uint32_t i = 0; i < total; i++) {
+                [packed[i] getValue:&items[i]];
+            }
 
-        uint32_t total = (uint32_t)packed.count;
-        VsSourceItem *items = (VsSourceItem *)calloc(MAX(1, total), sizeof(VsSourceItem));
-        for (uint32_t i = 0; i < total; i++) {
-            [packed[i] getValue:&items[i]];
-        }
-
-        vs_rust_set_sources(items, total);
-        dispatch_async(dispatch_get_main_queue(), ^{
+            vs_rust_set_sources(items, total);
             vs_internal_ui_set_sources(items, total);
             free(items);
         });
