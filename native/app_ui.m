@@ -92,9 +92,12 @@
 @property (nonatomic, strong) NSMenuItem *menuPauseItem;
 @property (nonatomic, strong) NSMenuItem *menuSysAudioItem;
 @property (nonatomic, strong) NSMenuItem *menuMicAudioItem;
+@property (nonatomic, strong) NSMenuItem *menuAutoTranscribeItem;
 @property (nonatomic, strong) NSMenuItem *menuSourcesHolder;
 @property (nonatomic, strong) NSMenu *menuSourcesSub;
 @property (nonatomic, strong) NSMenuItem *menuLastRecItem;
+@property (nonatomic, strong) NSMenuItem *menuTranscribeLastItem;
+@property (nonatomic, strong) NSMenuItem *menuLastTranscriptItem;
 @property (nonatomic, strong) NSMenuItem *menuSettingsItem;
 @property (nonatomic, strong) NSMenuItem *menuPermHolder;
 
@@ -111,6 +114,7 @@
 @property (nonatomic, strong) NSPopUpButton *micPopup;
 @property (nonatomic, strong) NSSegmentedControl *audioModeSeg;
 @property (nonatomic, strong) NSSegmentedControl *fpsSeg;
+@property (nonatomic, strong) NSButton *autoTranscribeCheckbox;
 @property (nonatomic, strong) NSTextField *outputDirLabel;
 @property (nonatomic, strong) NSTextField *statusLabel;
 @property (nonatomic, strong) NSButton *fixPermBtn;
@@ -227,6 +231,12 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
     self.menuMicAudioItem.target = self;
     [menu addItem:self.menuMicAudioItem];
 
+    self.menuAutoTranscribeItem = [[NSMenuItem alloc] initWithTitle:@"Auto-Transcribe (.txt & .srt)"
+                                                             action:@selector(actionMenuToggleAutoTranscribe:)
+                                                      keyEquivalent:@""];
+    self.menuAutoTranscribeItem.target = self;
+    [menu addItem:self.menuAutoTranscribeItem];
+
     self.menuSourcesHolder = [[NSMenuItem alloc] initWithTitle:@"Capture Source" action:nil keyEquivalent:@""];
     self.menuSourcesSub = [[NSMenu alloc] initWithTitle:@"Capture Source"];
     self.menuSourcesHolder.submenu = self.menuSourcesSub;
@@ -240,6 +250,20 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
     self.menuLastRecItem.target = self;
     self.menuLastRecItem.enabled = NO;
     [menu addItem:self.menuLastRecItem];
+
+    self.menuTranscribeLastItem = [[NSMenuItem alloc] initWithTitle:@"Transcribe Last Recording"
+                                                             action:@selector(actionTranscribeLast:)
+                                                      keyEquivalent:@""];
+    self.menuTranscribeLastItem.target = self;
+    self.menuTranscribeLastItem.enabled = NO;
+    [menu addItem:self.menuTranscribeLastItem];
+
+    self.menuLastTranscriptItem = [[NSMenuItem alloc] initWithTitle:@"Reveal Last Transcript in Finder"
+                                                             action:@selector(actionOpenLastTranscript:)
+                                                      keyEquivalent:@""];
+    self.menuLastTranscriptItem.target = self;
+    self.menuLastTranscriptItem.enabled = NO;
+    [menu addItem:self.menuLastTranscriptItem];
 
     NSMenuItem *openFolderItem = [[NSMenuItem alloc] initWithTitle:@"Open Recordings Folder"
                                                             action:@selector(actionOpenFolder:)
@@ -265,6 +289,11 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
                                               keyEquivalent:@""];
     micPerm.target = self;
     [permSub addItem:micPerm];
+    NSMenuItem *speechPerm = [[NSMenuItem alloc] initWithTitle:@"Speech Recognition Settings..."
+                                                        action:@selector(actionOpenSpeechPrivacy:)
+                                                 keyEquivalent:@""];
+    speechPerm.target = self;
+    [permSub addItem:speechPerm];
     self.menuPermHolder.submenu = permSub;
     [menu addItem:self.menuPermHolder];
 
@@ -364,7 +393,7 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
     CGFloat W = 344.0;
     CGFloat pad = 16.0;
     CGFloat innerW = W - pad * 2.0;
-    CGFloat advHeight = self.advancedExpanded ? 112.0 : 0.0;
+    CGFloat advHeight = self.advancedExpanded ? 140.0 : 0.0;
     CGFloat H = 226.0 + advHeight;
 
     NSRect frame = self.settingsWindow.frame;
@@ -495,6 +524,15 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
         self.fpsSeg.frame = NSMakeRect(W - pad - 102.0, y, 102.0, 22.0);
         [root addSubview:self.fpsSeg];
 
+        y -= 28.0;
+
+        self.autoTranscribeCheckbox = [NSButton checkboxWithTitle:@"Auto-Transcribe recordings (.txt & .srt)"
+                                                           target:self
+                                                           action:@selector(actionToggleAutoTranscribe:)];
+        self.autoTranscribeCheckbox.font = [NSFont systemFontOfSize:11.5 weight:NSFontWeightRegular];
+        self.autoTranscribeCheckbox.frame = NSMakeRect(pad, y, innerW, 18.0);
+        [root addSubview:self.autoTranscribeCheckbox];
+
         y -= 32.0;
 
         self.outputDirLabel = [self makeLabel:@"Save: ..." size:10.5 weight:NSFontWeightRegular color:[NSColor secondaryLabelColor]];
@@ -513,6 +551,7 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
         self.micPopup = nil;
         self.audioModeSeg = nil;
         self.fpsSeg = nil;
+        self.autoTranscribeCheckbox = nil;
         self.outputDirLabel = nil;
     }
 
@@ -657,6 +696,8 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
             self.statusItem.button.title = [NSString stringWithFormat:@" %@", vs_format_short_duration(snap.elapsed_ms)];
         } else if (isFinalizing) {
             self.statusItem.button.title = @" Saving...";
+        } else if (snap.is_transcribing) {
+            self.statusItem.button.title = @" Transcribing...";
         } else if (self.savedBadgeUntil && [self.savedBadgeUntil timeIntervalSinceNow] > 0) {
             self.statusItem.button.title = @" Saved";
         } else {
@@ -668,8 +709,10 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
     // Menu items state
     self.menuSysAudioItem.state = snap.capture_system_audio ? NSControlStateValueOn : NSControlStateValueOff;
     self.menuMicAudioItem.state = snap.capture_microphone ? NSControlStateValueOn : NSControlStateValueOff;
+    self.menuAutoTranscribeItem.state = snap.auto_transcribe ? NSControlStateValueOn : NSControlStateValueOff;
     self.menuSysAudioItem.enabled = isIdle;
     self.menuMicAudioItem.enabled = isIdle;
+    self.menuAutoTranscribeItem.enabled = isIdle;
     self.menuSourcesHolder.enabled = isIdle;
     self.menuSettingsItem.enabled = isIdle;
 
@@ -680,6 +723,20 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
         self.menuLastRecItem.title = [NSString stringWithFormat:@"Reveal %@", lastName];
     } else {
         self.menuLastRecItem.title = @"Reveal Last Recording in Finder";
+    }
+
+    self.menuTranscribeLastItem.enabled = hasLast && isIdle && !snap.is_transcribing;
+    self.menuTranscribeLastItem.title = snap.is_transcribing
+        ? @"Transcribing Last Recording..."
+        : @"Transcribe Last Recording";
+
+    BOOL hasLastTx = (snap.last_transcript_path[0] != '\0');
+    self.menuLastTranscriptItem.enabled = hasLastTx;
+    if (hasLastTx) {
+        NSString *txName = [[NSString stringWithUTF8String:snap.last_transcript_path] lastPathComponent];
+        self.menuLastTranscriptItem.title = [NSString stringWithFormat:@"Reveal %@", txName];
+    } else {
+        self.menuLastTranscriptItem.title = @"Reveal Last Transcript in Finder";
     }
 
     // Update settings window controls only if visible
@@ -696,6 +753,10 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
         if (self.fpsSeg) {
             self.fpsSeg.selectedSegment = (snap.fps == 30) ? 0 : 1;
         }
+        if (self.autoTranscribeCheckbox) {
+            self.autoTranscribeCheckbox.state = snap.auto_transcribe ? NSControlStateValueOn : NSControlStateValueOff;
+            self.autoTranscribeCheckbox.enabled = isIdle;
+        }
         if (self.micPopup) {
             self.micPopup.enabled = isIdle && snap.capture_microphone;
         }
@@ -711,14 +772,20 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
             ? [NSColor systemOrangeColor]
             : [NSColor secondaryLabelColor];
 
-        BOOL permHint = (snap.status == VS_STATUS_ERROR) &&
+        BOOL permHint =
             ([statusMsg rangeOfString:@"Settings"].location != NSNotFound ||
              [statusMsg rangeOfString:@"Screen Recording"].location != NSNotFound ||
-             [statusMsg rangeOfString:@"Microphone"].location != NSNotFound);
+             [statusMsg rangeOfString:@"Microphone"].location != NSNotFound ||
+             [statusMsg rangeOfString:@"Speech Recognition"].location != NSNotFound);
         self.fixPermBtn.hidden = !permHint;
         if (permHint) {
-            BOOL isMicPerm = [statusMsg rangeOfString:@"Microphone"].location != NSNotFound;
-            self.fixPermBtn.action = isMicPerm ? @selector(actionOpenMicPrivacy:) : @selector(actionOpenScreenPrivacy:);
+            if ([statusMsg rangeOfString:@"Speech Recognition"].location != NSNotFound) {
+                self.fixPermBtn.action = @selector(actionOpenSpeechPrivacy:);
+            } else if ([statusMsg rangeOfString:@"Microphone"].location != NSNotFound) {
+                self.fixPermBtn.action = @selector(actionOpenMicPrivacy:);
+            } else {
+                self.fixPermBtn.action = @selector(actionOpenScreenPrivacy:);
+            }
         }
     }
 
@@ -858,6 +925,32 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
     vs_rust_action_set_capture_mic(next);
 }
 
+- (void)actionMenuToggleAutoTranscribe:(id)sender {
+    VsUiSnapshot snap;
+    vs_rust_get_snapshot(&snap);
+    bool next = !snap.auto_transcribe;
+    if (next) {
+        vs_check_speech_permission(true);
+    }
+    vs_rust_action_set_auto_transcribe(next);
+}
+
+- (void)actionToggleAutoTranscribe:(id)sender {
+    BOOL on = (self.autoTranscribeCheckbox.state == NSControlStateValueOn);
+    if (on) {
+        vs_check_speech_permission(true);
+    }
+    vs_rust_action_set_auto_transcribe(on ? true : false);
+}
+
+- (void)actionTranscribeLast:(id)sender {
+    vs_rust_action_transcribe_last_recording();
+}
+
+- (void)actionOpenLastTranscript:(id)sender {
+    vs_rust_action_open_last_transcript();
+}
+
 - (void)actionToggleSystemAudio:(id)sender {
     BOOL on = (self.sysAudioCheckbox.state == NSControlStateValueOn);
     vs_rust_action_set_capture_system_audio(on ? true : false);
@@ -902,6 +995,10 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
 
 - (void)actionOpenMicPrivacy:(id)sender {
     vs_open_privacy_settings(1);
+}
+
+- (void)actionOpenSpeechPrivacy:(id)sender {
+    vs_open_privacy_settings(2);
 }
 
 - (void)actionQuit:(id)sender {

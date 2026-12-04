@@ -19,6 +19,7 @@ Created and maintained by [Warren Martin](https://github.com/WarrenMartin).
 | Export separate labeled audio tracks (`.mov`) for editing | Yes | No | Multi-track MKV/MOV |
 | Native macOS menu-bar footprint (~2 MB DMG) | Yes | Yes | Heavy (~300+ MB) |
 | Pause & resume with clean A/V timestamps | Yes | No | Yes |
+| Built-in on-device transcription (`.txt` & `.srt`) | Yes | No | Plugin required |
 | Open-source (MIT) & zero telemetry | Yes | Proprietary | Open-source (GPL) |
 
 ---
@@ -31,6 +32,7 @@ Created and maintained by [Warren Martin](https://github.com/WarrenMartin).
 - **Flexible Audio Track Modes**:
   - **Mixed (`.mp4`)**: Real-time Rust stereo resampler (48 kHz) and timestamp-aligned mixer with a transparent soft limiter (`src/audio.rs`) producing a single universally playable `.mp4`.
   - **Separate Tracks (`.mov`)**: Independent labeled QuickTime tracks (`System Audio` and `Microphone`) for effortless post-production editing in Final Cut Pro, DaVinci Resolve, or Premiere Pro.
+- **On-Device Speech-to-Text Transcription (`.txt` & `.srt`)**: Automatically (or on demand from the menu bar) transcribe the entire spoken content of your recording locally using Apple's native `Speech.framework` — saving both clean plain text (`.txt`) and timestamped subtitles (`.srt`) right next to the video with zero API keys or cloud uploads.
 - **Seamless Pause & Resume**: Cleanly excludes paused intervals from both video and audio presentation timestamps.
 - **Configurable Frame Rate & Storage**: Switch between **30 fps** and **60 fps** and choose any output folder; preferences persist automatically.
 
@@ -85,6 +87,7 @@ On first launch, macOS will prompt for two permissions:
 
 1. **Screen & System Audio Recording** — *System Settings → Privacy & Security → Screen & System Audio Recording*
 2. **Microphone** — *System Settings → Privacy & Security → Microphone*
+3. **Speech Recognition** *(optional — only requested when Auto-Transcribe or Transcribe Last Recording is used)* — *System Settings → Privacy & Security → Speech Recognition*
 
 After enabling Screen Recording for the first time, quit and reopen VoxScreen once so macOS applies the permission.
 
@@ -122,6 +125,7 @@ VoxScreen pairs a safe, testable Rust core with thin native macOS Objective-C br
 │   ├── main.rs          # Entry point & CLI version flag
 │   ├── controller.rs    # Thread-safe state controller & C FFI exports
 │   ├── audio.rs         # 48 kHz stereo resampler, timestamp-aligned mixer, soft limiter & meters
+│   ├── transcript.rs    # Plain-text & SubRip (.srt) transcript formatter and file writer
 │   ├── config.rs        # Persistent JSON settings & recording file naming
 │   ├── state.rs         # Recording state machine & pause-aware clock
 │   └── bridge.rs        # Safe Rust wrappers over native Objective-C functions
@@ -129,6 +133,7 @@ VoxScreen pairs a safe, testable Rust core with thin native macOS Objective-C br
 │   ├── voxscreen_bridge.h    # Shared C FFI contract between Rust and Objective-C
 │   ├── voxscreen_internal.h  # Internal native declarations
 │   ├── capture_engine.m      # ScreenCaptureKit + AVAssetWriter + idle mic monitor
+│   ├── transcriber.m         # Native macOS Speech.framework on-device transcriber
 │   └── app_ui.m              # AppKit menu bar item, settings window & custom level meters
 ├── assets/
 │   └── generate_icon.m  # Procedural macOS AppIcon.icns generator
