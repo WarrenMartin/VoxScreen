@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <dwmapi.h>
+#include <objbase.h>
 #include <shellapi.h>
 
 #include <algorithm>
