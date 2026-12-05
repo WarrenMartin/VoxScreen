@@ -4,6 +4,7 @@ site_description: Native macOS and Windows screen, internal system audio, and mi
 repo_name: WarrenMartin/VoxScreen
 repo_url: https://github.com/WarrenMartin/VoxScreen
 edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 Warren Martin &middot; MIT License
 
 theme:
   name: material
@@ -15,7 +16,7 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: black
+      primary: white
       accent: indigo
       toggle:
         icon: material/weather-night
@@ -38,6 +39,15 @@ theme:
     - search.highlight
     - content.tabs.link
     - content.code.copy
+
+extra:
+  generator: false
+
+extra_css:
+  - stylesheets/extra.css
+
+extra_javascript:
+  - javascripts/releases.js
 
 markdown_extensions:
   - admonition

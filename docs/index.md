@@ -8,6 +8,8 @@ It pairs OS-native capture frameworks with a shared Rust DSP core — requiring 
 
 ## Latest Downloads
 
+<span class="vs-release-meta" id="vs-latest-version">Latest Release: v1.0.0 &middot; MIT License</span>
+
 <div class="grid cards" markdown>
 
 -   **macOS (15.0 Sequoia or newer)**
@@ -16,7 +18,7 @@ It pairs OS-native capture frameworks with a shared Rust DSP core — requiring 
 
     Packaged `.dmg` disk image containing `VoxScreen.app`. Built on `ScreenCaptureKit`, `AVAssetWriter`, and Apple `Speech.framework`.
 
-    [Download for macOS (.dmg)](https://github.com/WarrenMartin/VoxScreen/releases/latest){ .md-button .md-button--primary }
+    [Download for macOS (.dmg)](https://github.com/WarrenMartin/VoxScreen/releases/latest){ #dl-macos .md-button .md-button--primary }
     [Install Guide](installation.md){ .md-button }
 
 -   **Windows (10 / 11, x64)**
@@ -25,8 +27,8 @@ It pairs OS-native capture frameworks with a shared Rust DSP core — requiring 
 
     Portable `.zip` archive and standalone `.exe` executable. Built on `DXGI Desktop Duplication`, `WASAPI Loopback`, `Media Foundation`, and `SAPI 5`.
 
-    [Download for Windows (.zip / .exe)](https://github.com/WarrenMartin/VoxScreen/releases/latest){ .md-button .md-button--primary }
-    [Install Guide](installation.md){ .md-button }
+    [Download for Windows (.zip)](https://github.com/WarrenMartin/VoxScreen/releases/latest){ #dl-win-zip .md-button .md-button--primary }
+    [Standalone .exe](https://github.com/WarrenMartin/VoxScreen/releases/latest){ #dl-win-exe .md-button }
 
 </div>
 
