@@ -80,7 +80,7 @@ pub fn default_output_dir() -> PathBuf {
         if let Ok(profile) = std::env::var("USERPROFILE") {
             return PathBuf::from(profile).join("Videos").join("VoxScreen");
         }
-        return std::env::temp_dir().join("VoxScreen");
+        std::env::temp_dir().join("VoxScreen")
     }
 
     #[cfg(not(target_os = "windows"))]
@@ -103,9 +103,9 @@ pub fn config_file_path() -> PathBuf {
         if let Ok(appdata) = std::env::var("APPDATA") {
             return PathBuf::from(appdata).join("VoxScreen").join("settings.json");
         }
-        return std::env::temp_dir()
+        std::env::temp_dir()
             .join("VoxScreen")
-            .join("settings.json");
+            .join("settings.json")
     }
 
     #[cfg(not(target_os = "windows"))]
