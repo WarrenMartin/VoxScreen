@@ -1,28 +1,28 @@
 (() => {
-  // 1. Theme toggle (dark default, optional light mode)
+  // 1. Theme toggle (Light default, Dark optional — plain text label, no emojis)
   const root = document.documentElement;
   const savedTheme = localStorage.getItem("vs-theme");
-  if (savedTheme === "light" || savedTheme === "dark") {
+  if (savedTheme === "dark" || savedTheme === "light") {
     root.setAttribute("data-theme", savedTheme);
   }
 
   document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
-    const syncLabel = () => {
-      const isLight = root.getAttribute("data-theme") === "light";
-      btn.textContent = isLight ? "🌙" : "☀️";
-      btn.setAttribute("aria-label", isLight ? "Switch to dark theme" : "Switch to light theme");
+    const sync = () => {
+      const isDark = root.getAttribute("data-theme") === "dark";
+      btn.textContent = isDark ? "Light" : "Dark";
+      btn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
     };
-    syncLabel();
+    sync();
     btn.addEventListener("click", () => {
-      const next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
       localStorage.setItem("vs-theme", next);
-      syncLabel();
+      sync();
     });
   });
 
   // 2. Synchronized OS tabs (macOS / Windows)
-  const applyOsTab = (os) => {
+  const applyOs = (os) => {
     document.querySelectorAll(".tabs[data-sync='os']").forEach((group) => {
       group.querySelectorAll(".tab-btn").forEach((b) => {
         b.classList.toggle("active", b.dataset.tab === os);
@@ -39,7 +39,7 @@
         const target = btn.dataset.tab;
         if (group.dataset.sync === "os") {
           localStorage.setItem("vs-os", target);
-          applyOsTab(target);
+          applyOs(target);
         } else {
           group.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
           group.querySelectorAll(".tab-panel").forEach((p) => {
@@ -50,15 +50,14 @@
     });
   });
 
-  // Auto-detect or restore OS preference for synced tabs
   const savedOs = localStorage.getItem("vs-os");
   if (savedOs === "macos" || savedOs === "windows") {
-    applyOsTab(savedOs);
+    applyOs(savedOs);
   } else if (navigator.userAgent && /Windows/i.test(navigator.userAgent)) {
-    applyOsTab("windows");
+    applyOs("windows");
   }
 
-  // 3. Copy-to-clipboard buttons on all <pre> blocks
+  // 3. Copy buttons for code blocks
   document.querySelectorAll("pre").forEach((pre) => {
     if (pre.closest(".code-wrap")) return;
     const wrap = document.createElement("div");
@@ -71,128 +70,100 @@
     btn.className = "copy-btn";
     btn.textContent = "Copy";
     btn.addEventListener("click", async () => {
-      const text = pre.innerText.trim();
       try {
-        await navigator.clipboard.writeText(text);
-        btn.textContent = "Copied!";
+        await navigator.clipboard.writeText(pre.innerText.trim());
+        btn.textContent = "Copied";
         btn.classList.add("copied");
         setTimeout(() => {
           btn.textContent = "Copy";
           btn.classList.remove("copied");
-        }, 1600);
+        }, 1500);
       } catch {
-        btn.textContent = "Failed";
-        setTimeout(() => (btn.textContent = "Copy"), 1400);
+        btn.textContent = "Error";
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
       }
     });
     wrap.appendChild(btn);
   });
 
-  // 4. Docs sidebar mobile toggle
-  const sidebar = document.querySelector(".docs-sidebar");
-  const mobileBtn = document.querySelector("[data-sidebar-toggle]");
-  if (sidebar && mobileBtn) {
-    mobileBtn.addEventListener("click", () => {
-      sidebar.classList.toggle("open");
-    });
+  // 4. Mobile sidebar toggle
+  const sidebar = document.querySelector(".sidebar");
+  const menuBtn = document.querySelector("[data-sidebar-toggle]");
+  if (sidebar && menuBtn) {
+    menuBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
     sidebar.querySelectorAll("a").forEach((a) => {
       a.addEventListener("click", () => sidebar.classList.remove("open"));
     });
   }
 
-  // 5. Docs sidebar search filter
-  const searchInput = document.querySelector("#docs-search");
-  if (searchInput && sidebar) {
-    searchInput.addEventListener("input", () => {
-      const q = searchInput.value.trim().toLowerCase();
-      sidebar.querySelectorAll(".sidebar-group").forEach((grp) => {
-        let visible = 0;
-        grp.querySelectorAll("li").forEach((li) => {
-          const text = li.textContent.toLowerCase();
-          const show = !q || text.includes(q);
-          li.style.display = show ? "" : "none";
-          if (show) visible += 1;
+  // 5. Sidebar filter
+  const filterInput = document.querySelector("#sidebar-filter");
+  if (filterInput && sidebar) {
+    filterInput.addEventListener("input", () => {
+      const q = filterInput.value.trim().toLowerCase();
+      sidebar.querySelectorAll(".sidebar-group").forEach((group) => {
+        let count = 0;
+        group.querySelectorAll("li").forEach((li) => {
+          const match = !q || li.textContent.toLowerCase().includes(q);
+          li.style.display = match ? "" : "none";
+          if (match) count += 1;
         });
-        grp.style.display = visible > 0 ? "" : "none";
+        group.style.display = count > 0 ? "" : "none";
       });
     });
   }
 
-  // 6. Scrollspy for docs sidebar links
-  const docSections = Array.from(document.querySelectorAll(".doc-section[id]"));
-  const sidebarLinks = Array.from(document.querySelectorAll(".sidebar-list a[href^='#']"));
-  if (docSections.length && sidebarLinks.length) {
-    const setActive = (id) => {
-      sidebarLinks.forEach((a) => {
-        a.classList.toggle("active", a.getAttribute("href") === `#${id}`);
-      });
+  // 6. Active section scrollspy
+  const sections = Array.from(document.querySelectorAll(".doc-section[id]"));
+  const links = Array.from(document.querySelectorAll(".sidebar-list a[href^='#']"));
+  if (sections.length && links.length) {
+    const activate = (id) => {
+      links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${id}`));
     };
-
-    const observer = new IntersectionObserver(
+    const obs = new IntersectionObserver(
       (entries) => {
-        const visible = entries
+        const vis = entries
           .filter((e) => e.isIntersecting)
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible.length) {
-          setActive(visible[0].target.id);
-        }
+        if (vis.length) activate(vis[0].target.id);
       },
-      { rootMargin: "-15% 0px -70% 0px", threshold: 0.01 }
+      { rootMargin: "-12% 0px -75% 0px", threshold: 0.01 }
     );
-    docSections.forEach((s) => observer.observe(s));
+    sections.forEach((s) => obs.observe(s));
   }
 
-  // 7. Landing page interactive live dual audio meter preview
-  const sysFill = document.querySelector("#demo-sys-fill");
-  const sysPeak = document.querySelector("#demo-sys-peak");
-  const micFill = document.querySelector("#demo-mic-fill");
-  const micPeak = document.querySelector("#demo-mic-peak");
-  const recBtn = document.querySelector("#demo-rec-btn");
-  const timerEl = document.querySelector("#demo-timer");
-  const statusBadge = document.querySelector("#demo-status-badge");
+  // 7. Hydrate latest GitHub Release download links dynamically (graceful fallback to /releases/latest)
+  const macBtn = document.querySelector("#dl-macos-btn");
+  const winZipBtn = document.querySelector("#dl-win-zip-btn");
+  const winExeBtn = document.querySelector("#dl-win-exe-btn");
+  const releaseTagEl = document.querySelector("#latest-release-tag");
 
-  if (sysFill && micFill && recBtn) {
-    let isRec = false;
-    let sec = 0;
-    let sysP = 68;
-    let micP = 58;
-
-    recBtn.addEventListener("click", () => {
-      isRec = !isRec;
-      if (isRec) {
-        sec = 0;
-        recBtn.classList.add("recording");
-        recBtn.innerHTML = "<span>⏹</span> Stop Recording Demo";
-        if (statusBadge) statusBadge.textContent = "REC · 48 kHz";
-      } else {
-        recBtn.classList.remove("recording");
-        recBtn.innerHTML = "<span>●</span> Start Recording";
-        if (statusBadge) statusBadge.textContent = "READY · 60 FPS";
-      }
-    });
-
-    setInterval(() => {
-      const base = isRec ? 38 : 22;
-      const sysLvl = Math.min(94, Math.max(8, base + Math.random() * 48));
-      const micLvl = Math.min(92, Math.max(10, base - 4 + Math.random() * 52));
-      sysP = sysLvl > sysP ? sysLvl : Math.max(sysLvl, sysP - 2.2);
-      micP = micLvl > micP ? micLvl : Math.max(micLvl, micP - 2.2);
-
-      sysFill.style.width = `${sysLvl.toFixed(1)}%`;
-      sysPeak.style.left = `${Math.min(97, sysP).toFixed(1)}%`;
-      micFill.style.width = `${micLvl.toFixed(1)}%`;
-      micPeak.style.left = `${Math.min(97, micP).toFixed(1)}%`;
-    }, 140);
-
-    setInterval(() => {
-      if (isRec && timerEl) {
-        sec += 1;
-        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
-        const ss = String(sec % 60).padStart(2, "0");
-        timerEl.textContent = `● ${mm}:${ss} · .mp4 + .srt`;
-      } else if (!isRec && timerEl) {
-        timerEl.textContent = "Idle · Zero background mic";
-      }
-    }, 1000);
+  if (macBtn || winZipBtn || winExeBtn) {
+    fetch("https://api.github.com/repos/WarrenMartin/VoxScreen/releases/latest", {
+      headers: { Accept: "application/vnd.github+json" },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rel) => {
+        if (!rel || !Array.isArray(rel.assets)) return;
+        if (releaseTagEl && rel.tag_name) {
+          releaseTagEl.textContent = rel.tag_name;
+        }
+        const dmg = rel.assets.find((a) => /\.dmg$/i.test(a.name));
+        const winZip = rel.assets.find((a) => /windows.*\.zip$/i.test(a.name));
+        const winExe = rel.assets.find((a) => /windows.*\.exe$/i.test(a.name));
+        if (macBtn && dmg) {
+          macBtn.href = dmg.browser_download_url;
+          macBtn.textContent = `Download ${dmg.name}`;
+        }
+        if (winZipBtn && winZip) {
+          winZipBtn.href = winZip.browser_download_url;
+          winZipBtn.textContent = `Download ${winZip.name}`;
+        }
+        if (winExeBtn && winExe) {
+          winExeBtn.href = winExe.browser_download_url;
+          winExeBtn.textContent = `Download .exe`;
+        }
+      })
+      .catch(() => {});
   }
 })();
