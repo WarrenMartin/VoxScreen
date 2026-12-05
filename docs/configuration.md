@@ -23,7 +23,8 @@ Output filenames use collision-free local timestamps (`VoxScreen_YYYY-MM-DD_HH-M
   "fps": 60,
   "selected_mic_id": "",
   "output_dir": "/Users/username/Movies/VoxScreen",
-  "auto_transcribe": false
+  "auto_transcribe": false,
+  "global_hotkeys": true
 }
 ```
 
@@ -36,6 +37,18 @@ Output filenames use collision-free local timestamps (`VoxScreen_YYYY-MM-DD_HH-M
 | `selected_mic_id` | `string` | `""` | OS microphone device ID; empty string selects the system default microphone. |
 | `output_dir` | `string` | OS default | Destination folder for recordings and sibling `.txt` / `.srt` files. |
 | `auto_transcribe` | `bool` | `false` | Automatically run offline transcription after stopping a recording. |
+| `global_hotkeys` | `bool` | `true` | Register the default global start/stop and pause/resume shortcuts. Existing settings without this field default to `true`. |
+
+## Global Shortcuts
+
+When `global_hotkeys` is `true`, VoxScreen registers:
+
+- **Start/Stop recording:** `Command-Shift-R` on macOS, `Ctrl-Shift-R` on Windows.
+- **Pause/Resume recording:** `Command-Shift-P` on macOS, `Ctrl-Shift-P` on Windows.
+
+The shortcuts work while another application is focused and do not require Accessibility permission on macOS. If another application already owns a combination, the OS can reject registration; check the menu and use it as a fallback. Set `global_hotkeys` to `false` to disable registration.
+
+Restart VoxScreen after changing `global_hotkeys`. The current build does not yet provide a graphical shortcut recorder for custom key combinations. Rebinding and an in-Settings enable/disable control remain follow-up work.
 
 ## Portable SSD Launch
 

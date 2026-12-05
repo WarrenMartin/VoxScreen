@@ -30,6 +30,8 @@ constexpr UINT WM_VS_REFRESH = WM_APP + 2;
 constexpr UINT WM_VS_SOURCES_UPDATED = WM_APP + 3;
 constexpr UINT WM_VS_MICS_UPDATED = WM_APP + 4;
 constexpr UINT_PTR TIMER_POLL_ID = 1001;
+constexpr int HOTKEY_START_ID = 5001;
+constexpr int HOTKEY_PAUSE_ID = 5002;
 
 // Control IDs
 constexpr int IDC_SOURCE_COMBO = 201;
@@ -436,10 +438,10 @@ void show_tray_context_menu(HWND hwnd) {
 
     if (isRecording || isPaused) {
         std::wstring stopTitle = L"Stop Recording (" + format_duration_w(snap.elapsed_ms) + L")";
-        AppendMenuW(menu, MF_STRING, IDM_STOP, stopTitle.c_str());
-        AppendMenuW(menu, MF_STRING, IDM_PAUSE, isPaused ? L"Resume Recording" : L"Pause Recording");
+        AppendMenuW(menu, MF_STRING, IDM_STOP, (stopTitle + L"\tCtrl+Shift+R").c_str());
+        AppendMenuW(menu, MF_STRING, IDM_PAUSE, isPaused ? L"Resume Recording\tCtrl+Shift+P" : L"Pause Recording\tCtrl+Shift+P");
     } else if (isIdle) {
-        AppendMenuW(menu, MF_STRING, IDM_START, L"Start Recording");
+        AppendMenuW(menu, MF_STRING, IDM_START, L"Start/Stop Recording\tCtrl+Shift+R");
     } else {
         AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, L"Working...");
     }
@@ -668,6 +670,16 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 }
             }
             return 0;
+        case WM_HOTKEY:
+            if (wParam == HOTKEY_START_ID) {
+                PostMessageW(hwnd, WM_COMMAND, IDM_START, 0);
+                return 0;
+            }
+            if (wParam == HOTKEY_PAUSE_ID) {
+                PostMessageW(hwnd, WM_COMMAND, IDM_PAUSE, 0);
+                return 0;
+            }
+            break;
         case WM_COMMAND: {
             if (g_syncingControls) return 0;
             const WORD id = LOWORD(wParam);
@@ -945,6 +957,11 @@ void vs_ui_run(void) {
         g_trayAdded = (Shell_NotifyIconW(NIM_ADD, &g_nid) == TRUE);
 
         show_settings_window();
+
+        if (vs_rust_global_hotkeys_enabled()) {
+            RegisterHotKey(g_hwnd, HOTKEY_START_ID, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, 'R');
+            RegisterHotKey(g_hwnd, HOTKEY_PAUSE_ID, MOD_CONTROL | MOD_SHIFT | MOD_NOREPEAT, 'P');
+        }
 
         MSG msg{};
         while (GetMessageW(&msg, nullptr, 0, 0) > 0) {

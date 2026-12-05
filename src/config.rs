@@ -44,6 +44,10 @@ impl AudioMode {
     }
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppConfig {
     pub capture_system_audio: bool,
@@ -54,6 +58,8 @@ pub struct AppConfig {
     pub output_dir: String,
     #[serde(default)]
     pub auto_transcribe: bool,
+    #[serde(default = "default_true")]
+    pub global_hotkeys: bool,
 }
 
 impl Default for AppConfig {
@@ -66,6 +72,7 @@ impl Default for AppConfig {
             selected_mic_id: String::new(),
             output_dir: default_output_dir().to_string_lossy().to_string(),
             auto_transcribe: false,
+            global_hotkeys: true,
         }
     }
 }
@@ -183,6 +190,22 @@ mod tests {
         assert_eq!(AudioMode::SeparateTracks.file_extension(), "mp4");
         assert_eq!(AudioMode::from_u32(0), AudioMode::Mixed);
         assert_eq!(AudioMode::from_u32(1), AudioMode::SeparateTracks);
+    }
+
+    #[test]
+    fn test_global_hotkeys_default_on_and_explicit_opt_out() {
+        let mut old_settings = serde_json::to_value(AppConfig::default()).unwrap();
+        old_settings
+            .as_object_mut()
+            .unwrap()
+            .remove("global_hotkeys");
+        let decoded: AppConfig = serde_json::from_value(old_settings).unwrap();
+        assert!(decoded.global_hotkeys);
+
+        let mut disabled = serde_json::to_value(AppConfig::default()).unwrap();
+        disabled["global_hotkeys"] = serde_json::json!(false);
+        let decoded: AppConfig = serde_json::from_value(disabled).unwrap();
+        assert!(!decoded.global_hotkeys);
     }
 
     #[test]
