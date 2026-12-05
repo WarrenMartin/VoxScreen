@@ -8,7 +8,7 @@ It pairs OS-native capture frameworks with a shared Rust DSP core — requiring 
 
 ## Latest Downloads
 
-<span class="vs-release-meta" id="vs-latest-version">Latest Release: v1.0.0 &middot; MIT License</span>
+<span class="vs-release-meta" id="vs-latest-version">Latest Release: v1.1.0 &middot; MIT License</span>
 
 <div class="grid cards" markdown>
 

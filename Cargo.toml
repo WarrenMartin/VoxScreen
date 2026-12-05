@@ -1,6 +1,6 @@
 [package]
 name = "voxscreen"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "Native macOS & Windows screen, internal system audio, and microphone recorder with on-device transcription written in Rust"
 authors = ["Warren Martin <https://github.com/WarrenMartin>"]
