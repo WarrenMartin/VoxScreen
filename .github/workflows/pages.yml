@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "mkdocs.yml"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -18,8 +19,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy VoxScreen Docs to GitHub Pages
+  build-and-deploy:
+    name: Build & Deploy MkDocs Material
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -28,13 +29,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install MkDocs Material
+        run: pip install --no-cache-dir mkdocs-material
+
+      - name: Build documentation site (strict)
+        run: mkdocs build --strict
+
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload docs artifact
+      - name: Upload built site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: site
 
       - name: Deploy to GitHub Pages
         id: deployment
