@@ -125,6 +125,7 @@ void vs_transcribe_recording(const char *media_path);
 // =========================================================================
 
 void vs_rust_init(void);
+bool vs_rust_global_hotkeys_enabled(void);
 void vs_rust_set_preview_monitor(bool visible);
 
 void vs_rust_set_sources(const VsSourceItem *items, uint32_t count);

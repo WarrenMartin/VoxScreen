@@ -48,6 +48,7 @@ fn build_macos() {
 
     for framework in [
         "AppKit",
+        "Carbon",
         "Foundation",
         "ScreenCaptureKit",
         "AVFoundation",

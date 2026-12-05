@@ -1,6 +1,7 @@
 #import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
 #import <QuartzCore/QuartzCore.h>
+#import <Carbon/Carbon.h>
 
 #include <math.h>
 #include <string.h>
@@ -125,9 +126,68 @@
 @property (nonatomic, assign) uint32_t lastStatus;
 @property (nonatomic, assign) BOOL advancedExpanded;
 @property (nonatomic, strong) NSDate *savedBadgeUntil;
+
+- (void)actionStartFromMenu:(id)sender;
+- (void)actionTogglePause:(id)sender;
 @end
 
 static VsAppController *g_app_controller = nil;
+static EventHotKeyRef g_start_hotkey = NULL;
+static EventHotKeyRef g_pause_hotkey = NULL;
+
+static OSStatus vs_global_hotkey_handler(EventHandlerCallRef next_handler, EventRef event, void *user_data) {
+    EventHotKeyID hotkey_id;
+    OSStatus status = GetEventParameter(
+        event,
+        kEventParamDirectObject,
+        typeEventHotKeyID,
+        NULL,
+        sizeof(hotkey_id),
+        NULL,
+        &hotkey_id
+    );
+    if (status != noErr) return status;
+
+    if (hotkey_id.id == 1) {
+        [g_app_controller actionStartFromMenu:nil];
+    } else if (hotkey_id.id == 2) {
+        [g_app_controller actionTogglePause:nil];
+    }
+    return noErr;
+}
+
+static void vs_install_global_hotkeys(void) {
+    if (!vs_rust_global_hotkeys_enabled()) return;
+
+    EventTypeSpec event_type = {kEventClassKeyboard, kEventHotKeyPressed};
+    InstallEventHandler(
+        GetApplicationEventTarget(),
+        vs_global_hotkey_handler,
+        1,
+        &event_type,
+        NULL,
+        NULL
+    );
+
+    EventHotKeyID start_id = {'VOXH', 1};
+    EventHotKeyID pause_id = {'VOXH', 2};
+    RegisterEventHotKey(
+        kVK_ANSI_R,
+        cmdKey | shiftKey,
+        start_id,
+        GetApplicationEventTarget(),
+        0,
+        &g_start_hotkey
+    );
+    RegisterEventHotKey(
+        kVK_ANSI_P,
+        cmdKey | shiftKey,
+        pause_id,
+        GetApplicationEventTarget(),
+        0,
+        &g_pause_hotkey
+    );
+}
 
 static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
     uint64_t total_sec = elapsed_ms / 1000;
@@ -156,6 +216,7 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
 
     [self setupStatusItem];
     [self setupSettingsWindow];
+    vs_install_global_hotkeys();
 
     // Show the clean minimal launcher once on app open; it auto-hides the moment recording starts.
     [self showSettingsWindow];
@@ -193,14 +254,14 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
     menu.delegate = self;
 
     // Recording actions right at the very top
-    self.menuStartItem = [[NSMenuItem alloc] initWithTitle:@"Start Recording"
+    self.menuStartItem = [[NSMenuItem alloc] initWithTitle:@"Start/Stop Recording  ⌘⇧R"
                                                     action:@selector(actionStartFromMenu:)
                                              keyEquivalent:@""];
     self.menuStartItem.image = [NSImage imageWithSystemSymbolName:@"record.circle.fill" accessibilityDescription:nil];
     self.menuStartItem.target = self;
     [menu addItem:self.menuStartItem];
 
-    self.menuStopItem = [[NSMenuItem alloc] initWithTitle:@"Stop Recording"
+    self.menuStopItem = [[NSMenuItem alloc] initWithTitle:@"Stop Recording  ⌘⇧R"
                                                    action:@selector(actionStop:)
                                             keyEquivalent:@""];
     self.menuStopItem.image = [NSImage imageWithSystemSymbolName:@"stop.circle.fill" accessibilityDescription:nil];
@@ -208,7 +269,7 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
     self.menuStopItem.hidden = YES;
     [menu addItem:self.menuStopItem];
 
-    self.menuPauseItem = [[NSMenuItem alloc] initWithTitle:@"Pause Recording"
+    self.menuPauseItem = [[NSMenuItem alloc] initWithTitle:@"Pause Recording  ⌘⇧P"
                                                     action:@selector(actionTogglePause:)
                                              keyEquivalent:@""];
     self.menuPauseItem.image = [NSImage imageWithSystemSymbolName:@"pause.circle" accessibilityDescription:nil];
@@ -796,7 +857,7 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
             self.menuStartItem.hidden = YES;
             self.menuStopItem.hidden = NO;
             self.menuPauseItem.hidden = NO;
-            self.menuPauseItem.title = @"Pause Recording";
+            self.menuPauseItem.title = @"Pause Recording  ⌘⇧P";
             self.menuPauseItem.image = [NSImage imageWithSystemSymbolName:@"pause.circle" accessibilityDescription:nil];
 
             if (self.statusItem.button) {
@@ -809,7 +870,7 @@ static NSString *vs_format_short_duration(uint64_t elapsed_ms) {
             self.menuStartItem.hidden = YES;
             self.menuStopItem.hidden = NO;
             self.menuPauseItem.hidden = NO;
-            self.menuPauseItem.title = @"Resume Recording";
+            self.menuPauseItem.title = @"Resume Recording  ⌘⇧P";
             self.menuPauseItem.image = [NSImage imageWithSystemSymbolName:@"play.circle" accessibilityDescription:nil];
 
             if (self.statusItem.button) {

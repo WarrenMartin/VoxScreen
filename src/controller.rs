@@ -74,6 +74,11 @@ pub fn init() {
     let _ = ctrl();
 }
 
+#[no_mangle]
+pub extern "C" fn vs_rust_global_hotkeys_enabled() -> bool {
+    lock_state().config.global_hotkeys
+}
+
 fn sync_idle_mic_monitor() {
     // Only monitor the mic when idle and the settings window is visible,
     // so macOS does not display the orange microphone indicator while idle in the menu bar.
