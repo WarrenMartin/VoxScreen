@@ -8,26 +8,22 @@ copyright: Copyright &copy; 2026 Warren Martin &middot; MIT License
 
 theme:
   name: material
-  favicon: assets/favicon.svg
-  logo: assets/favicon.svg
-  font:
-    text: Inter
-    code: JetBrains Mono
+  favicon: assets/logo.svg
+  logo: assets/logo.svg
+  font: false
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: white
-      accent: indigo
-      toggle:
-        icon: material/weather-night
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: black
-      accent: indigo
+    - scheme: slate
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Switch to light mode
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
   features:
     - navigation.instant
     - navigation.tracking
@@ -44,10 +40,10 @@ extra:
   generator: false
 
 extra_css:
-  - stylesheets/extra.css
+  - stylesheets/vercel.css
 
 extra_javascript:
-  - javascripts/releases.js
+  - javascripts/downloads.js
 
 markdown_extensions:
   - admonition
@@ -59,7 +55,8 @@ markdown_extensions:
       permalink: true
   - pymdownx.details
   - pymdownx.highlight:
-      anchor_linenums: true
+      anchor_linenums: false
+      use_pygments: true
   - pymdownx.inlinehilite
   - pymdownx.superfences:
       custom_fences:
@@ -70,10 +67,13 @@ markdown_extensions:
       alternate_style: true
 
 nav:
-  - Overview & Downloads: index.md
-  - Installation: installation.md
-  - Usage & Permissions: usage.md
-  - On-Device Transcription: transcription.md
-  - Configuration & Portable Mode: configuration.md
-  - Architecture: architecture.md
-  - Build, Troubleshooting & Contributing: development.md
+  - Getting Started:
+      - Overview & Downloads: index.md
+      - Installation: installation.md
+  - User Guide:
+      - Usage & Permissions: usage.md
+      - On-Device Transcription: transcription.md
+      - Configuration & Portable Mode: configuration.md
+  - Internals:
+      - Architecture: architecture.md
+      - Build, Troubleshooting & Contributing: development.md

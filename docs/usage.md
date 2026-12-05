@@ -1,6 +1,8 @@
+<div class="vs-eyebrow">User Guide</div>
+
 # Usage & Permissions
 
-Step-by-step recording workflow, audio track modes, menu bar and system tray controls, and operating system privacy permissions.
+Step-by-step recording workflow, audio track modes, menu bar and system tray controls, and OS privacy permissions.
 
 ## Recording Workflow
 

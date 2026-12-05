@@ -1,12 +1,14 @@
+<div class="vs-eyebrow">Internals</div>
+
 # Build, Troubleshooting & Contributing
 
-Testing commands, automated GitHub Actions workflows, common troubleshooting steps, and how to add new cross-platform features.
+Testing commands, automated GitHub Actions workflows, common troubleshooting steps, and how to add cross-platform features.
 
 ## Testing & Linting
 
 Run the unit test suite (resampler, timestamp-aligned mixer, pause flushing, soft limiter, recording clock, config, and transcript formatter) and strict Clippy checks:
 
-```bash
+```bash title="Terminal"
 cargo test --verbose
 cargo clippy --all-targets -- -D warnings
 ```
@@ -25,7 +27,7 @@ cargo clippy --all-targets -- -D warnings
 
 Right-click **VoxScreen.app -> Open** once, or run:
 
-```bash
+```bash title="Terminal"
 xattr -dr com.apple.quarantine /Applications/VoxScreen.app
 ```
 

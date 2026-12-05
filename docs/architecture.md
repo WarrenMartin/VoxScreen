@@ -1,3 +1,5 @@
+<div class="vs-eyebrow">Internals</div>
+
 # Architecture
 
 VoxScreen separates platform-independent logic in a shared, unit-tested Rust core (`src/`) from thin OS-native bridges (`native/*.m` on macOS, `native/win/*.cpp` on Windows) via a static C FFI ABI (`native/voxscreen_bridge.h`).
@@ -5,6 +7,7 @@ VoxScreen separates platform-independent logic in a shared, unit-tested Rust cor
 ## High-Level Data Flow
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#000000', 'primaryColor': '#0a0a0a', 'primaryTextColor': '#ededed', 'primaryBorderColor': '#333333', 'lineColor': '#737373', 'secondaryColor': '#111111', 'tertiaryColor': '#0a0a0a', 'edgeLabelBackground': '#000000'}}}%%
 flowchart LR
     UI["Native UI<br/>macOS: AppKit (native/app_ui.m)<br/>Windows: Win32 Tray (native/win/app_ui_win.cpp)"] <-->|"C FFI<br/>(voxscreen_bridge.h)"| CTRL["Rust Controller & State<br/>(src/controller.rs)"]
     CTRL --> CFG["Config & Paths<br/>(src/config.rs)"]
@@ -18,7 +21,7 @@ flowchart LR
 
 ## Project Layout
 
-```text
+```text title="Repository Tree"
 ├── src/
 │   ├── main.rs                    # Entrypoint, --version flag, Windows GUI subsystem
 │   ├── controller.rs              # Singleton state controller & vs_rust_* FFI exports
@@ -41,7 +44,7 @@ flowchart LR
 ├── scripts/
 │   ├── package_dmg.sh             # macOS .app bundle, ad-hoc signing & .dmg builder
 │   └── package_windows.ps1        # Windows portable .zip, standalone .exe & SHA-256
-├── docs/                          # MkDocs Material documentation source
+├── docs/                          # Documentation source
 └── build.rs                       # Target-aware compiler (macOS ObjC / Windows C++17)
 ```
 

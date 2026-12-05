@@ -1,3 +1,5 @@
+<div class="vs-eyebrow">User Guide</div>
+
 # Configuration & Portable Mode
 
 Default storage locations, persistent `settings.json` schema, and portable drive configuration via `VOXSCREEN_DATA_DIR`.
@@ -13,7 +15,7 @@ You can change the recordings directory anytime from **Settings & Options... -> 
 
 ## `settings.json` Schema
 
-```json
+```json title="settings.json"
 {
   "capture_system_audio": true,
   "capture_microphone": true,
@@ -41,13 +43,13 @@ Set `VOXSCREEN_DATA_DIR` before launching VoxScreen to keep settings (`<root>/co
 
 === "macOS"
 
-    ```bash
+    ```bash title="Terminal"
     VOXSCREEN_DATA_DIR="/Volumes/ExternalSSD/VoxScreen" open /Applications/VoxScreen.app
     ```
 
 === "Windows"
 
-    ```powershell
+    ```powershell title="PowerShell"
     $env:VOXSCREEN_DATA_DIR = "D:\VoxScreen"
     .\VoxScreen.exe
     ```

@@ -1,3 +1,5 @@
+<div class="vs-eyebrow">User Guide</div>
+
 # On-Device Transcription
 
 Generate plain-text transcripts (`.txt`) and timestamped SubRip subtitles (`.srt`) completely locally with zero API keys or cloud uploads.
@@ -6,7 +8,7 @@ Generate plain-text transcripts (`.txt`) and timestamped SubRip subtitles (`.srt
 
 Enable **Auto-Transcribe (.txt & .srt)** in the menu bar / system tray or **More Options...**, or invoke **Transcribe Last Recording** on demand. VoxScreen writes two companion files alongside your video:
 
-```text
+```text title="Output Directory"
 VoxScreen_2026-12-04_09-30-00.mp4   # Hardware H.264 + AAC recording
 VoxScreen_2026-12-04_09-30-00.txt   # Plain-text transcript
 VoxScreen_2026-12-04_09-30-00.srt   # SubRip timestamped subtitles
@@ -14,7 +16,7 @@ VoxScreen_2026-12-04_09-30-00.srt   # SubRip timestamped subtitles
 
 ### Example `.srt` Output
 
-```srt
+```srt title="VoxScreen_2026-12-04_09-30-00.srt"
 1
 00:00:00,100 --> 00:00:03,450
 Welcome everyone to the architecture review.

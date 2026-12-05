@@ -1,0 +1,810 @@
+/* ==========================================================================
+   VoxScreen Documentation — Vercel-Style Pure Black & White System
+   ========================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap");
+
+/* ---------- Default: Pure Black (#000000) & Pure White (#ffffff) ---------- */
+
+[data-md-color-scheme="slate"] {
+  --md-text-font: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --md-code-font: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --md-default-bg-color: #000000;
+  --md-default-bg-color--light: #000000;
+  --md-default-bg-color--lighter: #0a0a0a;
+  --md-default-bg-color--lightest: #111111;
+
+  --md-default-fg-color: #ededed;
+  --md-default-fg-color--light: #a1a1a1;
+  --md-default-fg-color--lighter: #737373;
+  --md-default-fg-color--lightest: #242424;
+
+  --md-primary-fg-color: #000000;
+  --md-primary-bg-color: #ffffff;
+  --md-accent-fg-color: #ffffff;
+  --md-typeset-color: #d4d4d4;
+  --md-typeset-a-color: #ffffff;
+
+  --md-code-bg-color: #0a0a0a;
+  --md-code-fg-color: #ededed;
+  --md-code-hl-color: rgba(255, 255, 255, 0.08);
+  --md-code-hl-number-color: #d4d4d4;
+  --md-code-hl-special-color: #ffffff;
+  --md-code-hl-function-color: #ffffff;
+  --md-code-hl-constant-color: #d4d4d4;
+  --md-code-hl-keyword-color: #ffffff;
+  --md-code-hl-string-color: #a1a1a1;
+  --md-code-hl-name-color: #ededed;
+  --md-code-hl-operator-color: #a1a1a1;
+  --md-code-hl-punctuation-color: #737373;
+  --md-code-hl-comment-color: #666666;
+  --md-code-hl-generic-color: #a1a1a1;
+  --md-code-hl-variable-color: #ededed;
+
+  --vs-bg: #000000;
+  --vs-surface: #0a0a0a;
+  --vs-surface-2: #111111;
+  --vs-border: #1f1f1f;
+  --vs-border-hover: #3f3f46;
+  --vs-ink: #ffffff;
+  --vs-text: #d4d4d4;
+  --vs-muted: #888888;
+  --vs-subtle: #666666;
+  --vs-btn-bg: #ffffff;
+  --vs-btn-fg: #000000;
+  --vs-btn-hover: #e5e5e5;
+  --vs-link-underline: rgba(255, 255, 255, 0.3);
+}
+
+/* ---------- Optional Light Mode: Pure White (#ffffff) & Pure Black (#000000) ---------- */
+
+[data-md-color-scheme="default"] {
+  --md-text-font: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --md-code-font: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --md-default-bg-color: #ffffff;
+  --md-default-bg-color--light: #ffffff;
+  --md-default-bg-color--lighter: #fafafa;
+  --md-default-bg-color--lightest: #f4f4f5;
+
+  --md-default-fg-color: #000000;
+  --md-default-fg-color--light: #52525b;
+  --md-default-fg-color--lighter: #71717a;
+  --md-default-fg-color--lightest: #e4e4e7;
+
+  --md-primary-fg-color: #ffffff;
+  --md-primary-bg-color: #000000;
+  --md-accent-fg-color: #000000;
+  --md-typeset-color: #27272a;
+  --md-typeset-a-color: #000000;
+
+  --md-code-bg-color: #fafafa;
+  --md-code-fg-color: #09090b;
+  --md-code-hl-color: rgba(0, 0, 0, 0.05);
+  --md-code-hl-number-color: #27272a;
+  --md-code-hl-special-color: #000000;
+  --md-code-hl-function-color: #000000;
+  --md-code-hl-constant-color: #27272a;
+  --md-code-hl-keyword-color: #000000;
+  --md-code-hl-string-color: #52525b;
+  --md-code-hl-name-color: #18181b;
+  --md-code-hl-operator-color: #52525b;
+  --md-code-hl-punctuation-color: #71717a;
+  --md-code-hl-comment-color: #a1a1aa;
+  --md-code-hl-generic-color: #52525b;
+  --md-code-hl-variable-color: #18181b;
+
+  --vs-bg: #ffffff;
+  --vs-surface: #fafafa;
+  --vs-surface-2: #f4f4f5;
+  --vs-border: #eaeaea;
+  --vs-border-hover: #a1a1aa;
+  --vs-ink: #000000;
+  --vs-text: #27272a;
+  --vs-muted: #52525b;
+  --vs-subtle: #71717a;
+  --vs-btn-bg: #000000;
+  --vs-btn-fg: #ffffff;
+  --vs-btn-hover: #27272a;
+  --vs-link-underline: rgba(0, 0, 0, 0.3);
+}
+
+/* ---------- Layout & Grid Proportions ---------- */
+
+.md-grid {
+  max-width: 1360px;
+}
+
+.md-main {
+  background-color: var(--vs-bg);
+}
+
+.md-content__inner {
+  padding-top: 1.8rem;
+  padding-bottom: 3.5rem;
+  margin-left: 1.5rem;
+  margin-right: 1.5rem;
+}
+
+.md-content__inner::before {
+  height: 0;
+}
+
+/* ---------- Header (Vercel Flat Hairline) ---------- */
+
+.md-header {
+  background-color: color-mix(in srgb, var(--vs-bg) 84%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: var(--vs-ink);
+  box-shadow: none !important;
+  border-bottom: 1px solid var(--vs-border);
+}
+
+.md-header--shadow {
+  box-shadow: none !important;
+}
+
+.md-header__inner {
+  height: 3.2rem;
+}
+
+.md-header__title {
+  font-weight: 600;
+  font-size: 0.88rem;
+  letter-spacing: -0.02em;
+  color: var(--vs-ink);
+}
+
+.md-header__button.md-logo {
+  color: var(--vs-ink);
+  padding: 0.25rem;
+}
+
+.md-header__button.md-logo svg,
+.md-header__button.md-logo img {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+.md-header__button,
+.md-header__source {
+  color: var(--vs-muted);
+}
+
+.md-header__button:hover,
+.md-header__source:hover {
+  color: var(--vs-ink);
+}
+
+.md-source__repository {
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+/* ---------- Search Input (Vercel Cmd+K Aesthetic) ---------- */
+
+.md-search__form {
+  background-color: var(--vs-surface) !important;
+  border: 1px solid var(--vs-border);
+  border-radius: 6px;
+  height: 1.75rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.md-search__form:hover {
+  border-color: var(--vs-border-hover);
+}
+
+[data-md-toggle="search"]:checked ~ .md-header .md-search__form,
+.md-search__form:focus-within {
+  background-color: var(--vs-bg) !important;
+  border-color: var(--vs-ink);
+  box-shadow: none;
+}
+
+.md-search__input {
+  color: var(--vs-ink) !important;
+  font-size: 0.72rem;
+}
+
+.md-search__input::placeholder {
+  color: var(--vs-subtle) !important;
+  opacity: 1;
+}
+
+.md-search__icon {
+  color: var(--vs-subtle) !important;
+}
+
+.md-search__output {
+  background-color: var(--vs-bg);
+  border: 1px solid var(--vs-border);
+  border-radius: 8px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+  margin-top: 8px;
+}
+
+.md-search-result__meta {
+  background-color: var(--vs-surface);
+  color: var(--vs-muted);
+  border-bottom: 1px solid var(--vs-border);
+}
+
+.md-search-result__link:hover,
+.md-search-result__link:focus {
+  background-color: var(--vs-surface-2);
+}
+
+.md-search-result mark {
+  background-color: transparent;
+  color: var(--vs-ink);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* ---------- Left Sidebar & Right TOC ---------- */
+
+.md-sidebar--primary {
+  border-right: 1px solid var(--vs-border);
+}
+
+.md-sidebar__scrollwrap {
+  padding-top: 0.75rem;
+}
+
+.md-nav {
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.md-nav__title {
+  display: none;
+}
+
+.md-nav--secondary .md-nav__title {
+  display: block;
+  font-size: 0.64rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--vs-subtle);
+  background: transparent !important;
+  box-shadow: none !important;
+  padding-bottom: 0.35rem;
+}
+
+.md-nav__item {
+  padding: 0;
+}
+
+.md-nav__link {
+  color: var(--vs-muted);
+  padding: 0.32rem 0.65rem;
+  margin: 0.08rem 0;
+  border-left: 1px solid transparent;
+  border-radius: 0;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.md-nav__link:hover,
+.md-nav__link:focus {
+  color: var(--vs-ink) !important;
+  background: transparent;
+}
+
+.md-nav__link--active {
+  color: var(--vs-ink) !important;
+  font-weight: 600;
+  border-left-color: var(--vs-ink);
+  background: transparent;
+}
+
+.md-nav--secondary .md-nav__link {
+  font-size: 0.69rem;
+  padding: 0.24rem 0.65rem;
+  border-left: 1px solid var(--vs-border);
+}
+
+.md-nav--secondary .md-nav__link--active {
+  border-left-color: var(--vs-ink);
+}
+
+/* ---------- Typography (Vercel Precision) ---------- */
+
+.md-typeset {
+  font-size: 0.77rem;
+  line-height: 1.7;
+  color: var(--vs-text);
+}
+
+.vs-eyebrow {
+  font-family: var(--md-code-font);
+  font-size: 0.64rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--vs-subtle);
+  margin: 0 0 0.5rem;
+}
+
+.md-typeset h1 {
+  font-size: 1.95rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+  color: var(--vs-ink);
+  margin: 0 0 0.75rem;
+}
+
+.md-typeset h2 {
+  font-size: 1.22rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.3;
+  color: var(--vs-ink);
+  margin: 2.4rem 0 0.85rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--vs-border);
+}
+
+.md-typeset h3 {
+  font-size: 0.94rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--vs-ink);
+  margin: 1.5rem 0 0.45rem;
+}
+
+.md-typeset p {
+  color: var(--vs-text);
+  margin: 0 0 0.9rem;
+}
+
+.md-typeset strong {
+  color: var(--vs-ink);
+  font-weight: 600;
+}
+
+.md-typeset a {
+  color: var(--vs-ink);
+  text-decoration: underline;
+  text-decoration-color: var(--vs-link-underline);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.md-typeset a:hover {
+  color: var(--vs-ink);
+  text-decoration-color: var(--vs-ink);
+}
+
+.md-typeset a.headerlink {
+  color: var(--vs-subtle);
+  text-decoration: none;
+}
+
+.md-typeset a.headerlink:hover {
+  color: var(--vs-ink);
+}
+
+.md-typeset ul,
+.md-typeset ol {
+  color: var(--vs-text);
+}
+
+.md-typeset hr {
+  border-bottom: 1px solid var(--vs-border);
+  margin: 2rem 0;
+}
+
+/* ---------- Vercel Download Cards & Buttons ---------- */
+
+.vs-dl-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.9rem;
+}
+
+.vs-release-meta {
+  display: inline-block;
+  font-family: var(--md-code-font);
+  font-size: 0.67rem;
+  color: var(--vs-muted);
+  background: var(--vs-surface);
+  border: 1px solid var(--vs-border);
+  border-radius: 5px;
+  padding: 0.18rem 0.55rem;
+}
+
+.vs-dl-all {
+  font-size: 0.71rem;
+  font-weight: 500;
+}
+
+.vs-dl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 0 0 1.5rem;
+}
+
+.vs-dl-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.1rem;
+  padding: 1.2rem 1.25rem;
+  border: 1px solid var(--vs-border);
+  border-radius: 8px;
+  background-color: var(--vs-surface);
+  transition: border-color 0.15s ease;
+}
+
+.vs-dl-card:hover {
+  border-color: var(--vs-border-hover);
+}
+
+.vs-dl-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--vs-ink);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.vs-dl-req {
+  font-family: var(--md-code-font);
+  font-size: 0.66rem;
+  color: var(--vs-subtle);
+  margin-top: 0.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--vs-border);
+}
+
+.vs-dl-desc {
+  font-size: 0.74rem;
+  line-height: 1.6;
+  color: var(--vs-muted) !important;
+  margin: 0.75rem 0 0 !important;
+}
+
+.vs-dl-card-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.vs-dl-file {
+  font-family: var(--md-code-font);
+  font-size: 0.66rem;
+  color: var(--vs-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vs-dl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.md-typeset a.vs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.05rem;
+  padding: 0 0.9rem;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none !important;
+  border: 1px solid var(--vs-border-hover);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.md-typeset a.vs-btn-primary {
+  background-color: var(--vs-btn-bg);
+  border-color: var(--vs-btn-bg);
+  color: var(--vs-btn-fg) !important;
+}
+
+.md-typeset a.vs-btn-primary:hover,
+.md-typeset a.vs-btn-primary:focus {
+  background-color: var(--vs-btn-hover);
+  border-color: var(--vs-btn-hover);
+  color: var(--vs-btn-fg) !important;
+}
+
+.md-typeset a.vs-btn-secondary {
+  background-color: var(--vs-bg);
+  border-color: var(--vs-border);
+  color: var(--vs-ink) !important;
+}
+
+.md-typeset a.vs-btn-secondary:hover,
+.md-typeset a.vs-btn-secondary:focus {
+  background-color: var(--vs-surface-2);
+  border-color: var(--vs-border-hover);
+  color: var(--vs-ink) !important;
+}
+
+/* ---------- Monochrome Index Grid ---------- */
+
+.vs-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.9rem 0 1.4rem;
+}
+
+.md-typeset a.vs-nav-card {
+  display: block;
+  padding: 0.95rem 1.05rem;
+  border: 1px solid var(--vs-border);
+  border-radius: 8px;
+  background-color: var(--vs-surface);
+  text-decoration: none !important;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.md-typeset a.vs-nav-card:hover {
+  border-color: var(--vs-border-hover);
+  background-color: var(--vs-surface-2);
+}
+
+.vs-nav-card-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--vs-ink);
+  margin-bottom: 0.25rem;
+}
+
+.vs-nav-card-desc {
+  font-size: 0.71rem;
+  line-height: 1.5;
+  color: var(--vs-muted);
+}
+
+@media screen and (max-width: 680px) {
+  .vs-dl-grid,
+  .vs-nav-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Tables ---------- */
+
+.md-typeset__scrollwrap {
+  margin: 1rem 0 1.4rem;
+}
+
+.md-typeset table:not([class]) {
+  width: 100%;
+  background-color: var(--vs-bg);
+  border: 1px solid var(--vs-border);
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 0.72rem;
+  overflow: hidden;
+}
+
+.md-typeset table:not([class]) th {
+  background-color: var(--vs-surface);
+  color: var(--vs-ink);
+  font-weight: 600;
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--vs-border);
+  padding: 0.65rem 0.9rem;
+}
+
+.md-typeset table:not([class]) td {
+  border-top: 1px solid var(--vs-border);
+  padding: 0.65rem 0.9rem;
+  color: var(--vs-text);
+}
+
+.md-typeset table:not([class]) tr:hover td {
+  background-color: var(--vs-surface);
+}
+
+/* ---------- Code Blocks & Inline Code ---------- */
+
+.md-typeset code {
+  background-color: var(--vs-surface-2);
+  color: var(--vs-ink);
+  border: 1px solid var(--vs-border);
+  border-radius: 4px;
+  padding: 0.08em 0.36em;
+  font-size: 0.84em;
+}
+
+.md-typeset .highlight {
+  border: 1px solid var(--vs-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--vs-surface);
+  margin: 0.9rem 0 1.35rem;
+}
+
+.md-typeset .highlight > .filename {
+  display: block;
+  background-color: var(--vs-surface-2);
+  border-bottom: 1px solid var(--vs-border);
+  color: var(--vs-muted);
+  font-family: var(--md-code-font);
+  font-size: 0.67rem;
+  font-weight: 500;
+  padding: 0.45rem 0.95rem;
+  margin: 0;
+  border-radius: 0;
+}
+
+.md-typeset .highlight pre {
+  margin: 0;
+}
+
+.md-typeset .highlight pre > code {
+  border: none;
+  border-radius: 0;
+  background-color: var(--vs-surface);
+  padding: 0.9rem 1rem;
+  font-size: 0.72rem;
+}
+
+.md-typeset pre > code {
+  border: 1px solid var(--vs-border);
+  border-radius: 8px;
+  background-color: var(--vs-surface);
+  padding: 0.9rem 1rem;
+  font-size: 0.72rem;
+}
+
+.md-clipboard {
+  color: var(--vs-subtle);
+}
+
+.md-clipboard:hover {
+  color: var(--vs-ink);
+}
+
+/* ---------- Content Tabs (Pure Monochrome) ---------- */
+
+.md-typeset .tabbed-set {
+  border: 1px solid var(--vs-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background-color: var(--vs-bg);
+  margin: 0.9rem 0 1.4rem;
+}
+
+.md-typeset .tabbed-labels {
+  background-color: var(--vs-surface);
+  box-shadow: inset 0 -1px 0 var(--vs-border);
+  padding: 0 0.4rem;
+}
+
+.md-typeset .tabbed-labels > label {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--vs-muted);
+  padding: 0.62rem 0.9rem;
+}
+
+.md-typeset .tabbed-labels > label:hover {
+  color: var(--vs-ink);
+}
+
+.md-typeset .tabbed-set > input:checked + label,
+.js .md-typeset .tabbed-labels > label.tabbed-label--active {
+  color: var(--vs-ink) !important;
+  font-weight: 600;
+}
+
+.js .md-typeset .tabbed-labels::before {
+  background-color: var(--vs-ink) !important;
+  height: 1.5px;
+}
+
+.md-typeset .tabbed-content {
+  padding: 1rem 1.2rem 1.05rem;
+}
+
+.md-typeset .tabbed-content > :first-child {
+  margin-top: 0;
+}
+
+.md-typeset .tabbed-content > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Admonitions (Pure Monochrome) ---------- */
+
+.md-typeset .admonition,
+.md-typeset details {
+  border: 1px solid var(--vs-border) !important;
+  border-left: 2px solid var(--vs-ink) !important;
+  border-radius: 6px;
+  box-shadow: none !important;
+  background-color: var(--vs-surface) !important;
+  font-size: 0.74rem;
+  color: var(--vs-text);
+}
+
+.md-typeset .admonition-title,
+.md-typeset summary {
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--vs-border);
+  color: var(--vs-ink) !important;
+  font-weight: 600;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.md-typeset .admonition-title::before,
+.md-typeset summary::before {
+  background-color: var(--vs-ink) !important;
+}
+
+/* ---------- Footer ---------- */
+
+.md-footer {
+  background-color: var(--vs-bg);
+  color: var(--vs-muted);
+  border-top: 1px solid var(--vs-border);
+}
+
+.md-footer__inner {
+  padding: 0.75rem 0;
+}
+
+.md-footer__link {
+  color: var(--vs-ink);
+}
+
+.md-footer__direction {
+  color: var(--vs-subtle);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.md-footer__title {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.md-footer-meta {
+  background-color: var(--vs-surface);
+  border-top: 1px solid var(--vs-border);
+}
+
+.md-footer-meta__inner,
+.md-copyright {
+  color: var(--vs-subtle);
+  font-size: 0.68rem;
+}
+
+/* ---------- Back to Top Button ---------- */
+
+.md-top {
+  background-color: var(--vs-surface-2);
+  color: var(--vs-ink);
+  border: 1px solid var(--vs-border-hover);
+  box-shadow: none;
+  font-size: 0.7rem;
+}
+
+.md-top:hover {
+  background-color: var(--vs-ink);
+  color: var(--vs-bg);
+}
