@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxScreen — Native macOS &amp; Windows Screen, Audio Recorder &amp; Local Transcriber</title>
+  <meta name="description" content="Record your macOS or Windows screen, internal system/meeting audio, and external microphone natively with zero virtual audio drivers and built-in on-device .txt & .srt transcription." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/favicon.svg" alt="VoxScreen logo" />
+        <span>VoxScreen</span>
+        <span class="brand-pill">v1.0</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html" class="active">Overview</a>
+        <a href="docs.html">Documentation</a>
+        <a href="docs.html#architecture">Architecture</a>
+        <a href="docs.html#transcription">Transcription</a>
+        <a href="docs.html#installation">Download</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-btn" type="button" data-theme-toggle title="Toggle theme">☀️</button>
+        <a class="btn btn-secondary btn-sm" href="https://github.com/WarrenMartin/VoxScreen" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="docs.html">Read Docs</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="pulse-dot"></span>
+            <span>Open-Source · macOS 15+ &amp; Windows 10/11</span>
+          </div>
+          <h1>
+            Screen, System Audio &amp; Mic.<br />
+            <span class="accent">Zero Virtual Drivers.</span>
+          </h1>
+          <p class="hero-sub">
+            VoxScreen is a tiny, ultra-fast native screen recorder powered by a shared Rust DSP core. Capture displays or windows, internal meeting/system audio, and your microphone simultaneously — with built-in 100% offline <code>.txt</code> and <code>.srt</code> transcription.
+          </p>
+
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="https://github.com/WarrenMartin/VoxScreen/releases/latest" target="_blank" rel="noopener">
+              Download Latest Release
+            </a>
+            <a class="btn btn-secondary" href="docs.html">
+              Explore Full Docs →
+            </a>
+          </div>
+
+          <div class="hero-meta">
+            <span>🦀 Safe Rust 48 kHz DSP</span>
+            <span>🍎 ScreenCaptureKit + Speech</span>
+            <span>🪟 DXGI + WASAPI + SAPI 5</span>
+            <span>⚖️ MIT Licensed</span>
+          </div>
+        </div>
+
+        <!-- Interactive Live Meter Preview -->
+        <div class="app-mock" aria-label="Interactive VoxScreen preview">
+          <div class="mock-titlebar">
+            <div class="mock-dots"><i></i><i></i><i></i></div>
+            <div class="mock-title">VoxScreen</div>
+            <div class="mock-badge" id="demo-status-badge">READY · 60 FPS</div>
+          </div>
+
+          <div class="mock-row">
+            <div class="mock-label">
+              <span>Screen / Window</span>
+              <span>Excluded from capture</span>
+            </div>
+            <div class="mock-select">
+              <span>Display 1 (Primary) · 2560 × 1440</span>
+              <span>▾</span>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <span>☑ Internal / Meeting</span>
+            <div class="meter-track">
+              <div class="meter-fill" id="demo-sys-fill"></div>
+              <div class="meter-peak" id="demo-sys-peak"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <span>☑ External Microphone</span>
+            <div class="meter-track">
+              <div class="meter-fill" id="demo-mic-fill"></div>
+              <div class="meter-peak" id="demo-mic-peak"></div>
+            </div>
+          </div>
+
+          <button type="button" class="mock-rec-btn" id="demo-rec-btn">
+            <span>●</span> Start Recording
+          </button>
+
+          <div class="mock-footer">
+            <span id="demo-timer">Idle · Zero background mic</span>
+            <span>Mixed .mp4 · Auto-Transcribe</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-header">
+          <h2>Built for Meetings, Tutorials &amp; Creators</h2>
+          <p>Native OS capture pipelines paired with a real-time Rust audio mixer — everything works out of the box with zero third-party kernel extensions.</p>
+        </div>
+
+        <div class="cards-grid">
+          <article class="card">
+            <div class="card-icon">🎙️</div>
+            <h3>Zero Virtual Audio Drivers</h3>
+            <p>Uses Apple <code>ScreenCaptureKit</code> on macOS and <code>WASAPI Loopback</code> + <code>DXGI</code> on Windows. Record Zoom, Meet, Teams, or browser audio with no BlackHole or VB-Cable.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon emerald">📝</div>
+            <h3>100% On-Device Transcription</h3>
+            <p>Automatically exports plain text (<code>.txt</code>) and timestamped SubRip subtitles (<code>.srt</code>) via Apple <code>Speech.framework</code> or Windows <code>SAPI 5</code>. No API keys, no cloud uploads.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon indigo">🎛️</div>
+            <h3>Mixed or Separate Audio Tracks</h3>
+            <p>Output a single universally playable <code>.mp4</code> via Rust's timestamp-aligned stereo mixer and soft limiter, or separate System &amp; Mic tracks for DaVinci Resolve, Final Cut Pro, and Premiere Pro.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon amber">🫧</div>
+            <h3>Menu-Bar &amp; System-Tray First</h3>
+            <p>Auto-hides on record and excludes its own window from capture (<code>NSWindowSharingNone</code> / <code>WDA_EXCLUDEFROMCAPTURE</code>). Zero background mic usage when idle.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon">📊</div>
+            <h3>Live Dual RMS + Peak Meters</h3>
+            <p>Verify internal system audio and microphone levels in real time before pressing Record with smooth attack/release dBFS metering (<code>-60 dBFS</code> to <code>0 dBFS</code>) and 650 ms peak hold.</p>
+          </article>
+
+          <article class="card">
+            <div class="card-icon emerald">⏸️</div>
+            <h3>Clean Pause / Resume &amp; 60 fps</h3>
+            <p>Pause mid-recording without audio pops or timestamp drift. VoxScreen flushes buffered audio cleanly, subtracts paused intervals from A/V timestamps, and supports 30 fps or 60 fps.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start Tabs -->
+    <section class="section" id="quickstart">
+      <div class="container">
+        <div class="section-header">
+          <h2>Up and Running in 30 Seconds</h2>
+          <p>Download a tiny prebuilt binary (~1–2 MB) from GitHub Releases or compile directly from source.</p>
+        </div>
+
+        <div class="tabs" data-sync="os">
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="macos">🍎 macOS 15+ (Sequoia)</button>
+            <button type="button" class="tab-btn" data-tab="windows">🪟 Windows 10 / 11</button>
+          </div>
+
+          <div class="tab-panel active" data-panel="macos">
+            <p><strong>Fastest way:</strong> Download <code>VoxScreen-*.dmg</code> from <a href="https://github.com/WarrenMartin/VoxScreen/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>, drag <strong>VoxScreen.app</strong> to Applications, and launch.</p>
+            <p><strong>Or build &amp; run from source</strong> (requires Rust stable + Xcode Command Line Tools):</p>
+            <pre><code>git clone https://github.com/WarrenMartin/VoxScreen.git
+cd VoxScreen
+cargo run --release</code></pre>
+            <p style="margin-bottom:0;">Want a packaged <code>.app</code> &amp; <code>.dmg</code>? Run <code>./scripts/package_dmg.sh</code>. <a href="docs.html#installation">See full macOS install &amp; permissions guide →</a></p>
+          </div>
+
+          <div class="tab-panel" data-panel="windows">
+            <p><strong>Fastest way:</strong> Download <code>VoxScreen-*-windows-x64.zip</code> or standalone <code>.exe</code> from <a href="https://github.com/WarrenMartin/VoxScreen/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> and double-click <strong>VoxScreen.exe</strong>.</p>
+            <p><strong>Or build &amp; run from source</strong> (requires Rust stable MSVC + Visual Studio C++ Build Tools):</p>
+            <pre><code>git clone https://github.com/WarrenMartin/VoxScreen.git
+cd VoxScreen
+cargo run --release</code></pre>
+            <p style="margin-bottom:0;">Want a portable <code>.zip</code> &amp; standalone <code>.exe</code>? Run <code>.\scripts\package_windows.ps1</code>. <a href="docs.html#installation">See full Windows install &amp; Speech guide →</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Comparison Matrix -->
+    <section class="section" id="compare">
+      <div class="container">
+        <div class="section-header">
+          <h2>Why Choose VoxScreen?</h2>
+          <p>Lightweight, offline-first, and purpose-built for clean screen + audio capture without bloat.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Capability</th>
+                <th class="center">VoxScreen</th>
+                <th class="center">QuickTime / Game Bar</th>
+                <th class="center">OBS Studio</th>
+                <th class="center">Loom</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Cross-platform native (macOS &amp; Windows)</strong></td>
+                <td class="center">✅</td>
+                <td class="center">❌ Single OS</td>
+                <td class="center">✅</td>
+                <td class="center">✅</td>
+              </tr>
+              <tr>
+                <td><strong>Native internal/system audio (no virtual driver)</strong></td>
+                <td class="center">✅</td>
+                <td class="center">❌ / Partial</td>
+                <td class="center">⚙️ Manual setup</td>
+                <td class="center">✅</td>
+              </tr>
+              <tr>
+                <td><strong>Simultaneous system audio + external mic</strong></td>
+                <td class="center">✅</td>
+                <td class="center">❌ / Partial</td>
+                <td class="center">✅</td>
+                <td class="center">✅</td>
+              </tr>
+              <tr>
+                <td><strong>Separate audio tracks for video editors</strong></td>
+                <td class="center">✅</td>
+                <td class="center">❌</td>
+                <td class="center">✅</td>
+                <td class="center">❌</td>
+              </tr>
+              <tr>
+                <td><strong>Built-in 100% offline <code>.txt</code> &amp; <code>.srt</code> transcription</strong></td>
+                <td class="center">✅</td>
+                <td class="center">❌</td>
+                <td class="center">🔌 Plugin needed</td>
+                <td class="center">☁️ Cloud / Paid</td>
+              </tr>
+              <tr>
+                <td><strong>App footprint</strong></td>
+                <td class="center"><strong>~1–2 MB</strong></td>
+                <td class="center">Built-in</td>
+                <td class="center">~300+ MB</td>
+                <td class="center">Electron / Cloud</td>
+              </tr>
+              <tr>
+                <td><strong>Open-source (MIT), zero telemetry</strong></td>
+                <td class="center">✅</td>
+                <td class="center">❌</td>
+                <td class="center">✅ (GPL)</td>
+                <td class="center">❌</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture Overview Teaser -->
+    <section class="section">
+      <div class="container">
+        <div class="cta-banner">
+          <h2>Dive Into the Full Documentation</h2>
+          <p>
+            Learn every feature, step-by-step usage workflow, configuration option, portable SSD setup, real-time Rust DSP architecture, C FFI ABI, threading model, and troubleshooting guide.
+          </p>
+          <div class="hero-cta" style="justify-content:center; margin-bottom:0;">
+            <a class="btn btn-primary" href="docs.html">Open Complete Documentation</a>
+            <a class="btn btn-secondary" href="docs.html#architecture">Read Architecture Deep Dive</a>
+            <a class="btn btn-secondary" href="https://github.com/sponsors/WarrenMartin" target="_blank" rel="noopener">♥ Sponsor on GitHub</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>MIT Licensed · Built with ❤️ by <a href="https://github.com/WarrenMartin" target="_blank" rel="noopener">Warren Martin</a></div>
+      <div class="footer-links">
+        <a href="docs.html">Documentation</a>
+        <a href="docs.html#architecture">Architecture</a>
+        <a href="https://github.com/WarrenMartin/VoxScreen" target="_blank" rel="noopener">GitHub Repo</a>
+        <a href="https://github.com/WarrenMartin/VoxScreen/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/WarrenMartin/VoxScreen/issues" target="_blank" rel="noopener">Issues</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

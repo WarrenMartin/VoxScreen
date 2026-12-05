@@ -41,6 +41,9 @@
 </p>
 
 <p>
+  <a href="https://warrenmartin.github.io/VoxScreen/">
+    <img src="https://img.shields.io/badge/Website%20%26%20Docs-warrenmartin.github.io%2FVoxScreen-f43f5e?style=for-the-badge&logo=githubpages&logoColor=white" alt="VoxScreen Documentation Website" />
+  </a>
   <a href="https://github.com/WarrenMartin/VoxScreen/releases/latest">
     <img src="https://img.shields.io/badge/Download%20for%20macOS%2015%2B-DMG%20(~2%20MB)-111827?style=for-the-badge&logo=apple&logoColor=white" alt="Download VoxScreen for macOS" />
   </a>
@@ -289,7 +292,8 @@ Read **[ARCHITECTURE.md](ARCHITECTURE.md)** for the full Mermaid data-flow diagr
 ├── scripts/
 │   ├── package_dmg.sh       # macOS release build, ad-hoc code signing & DMG packager
 │   └── package_windows.ps1  # Windows release build, portable ZIP/EXE & SHA-256 packager
-└── build.rs             # Target-aware build script compiling macOS ObjC or Windows C++17
+├── docs/                    # Free GitHub Pages website & complete documentation hub
+└── build.rs                 # Target-aware build script compiling macOS ObjC or Windows C++17
 ```
 
 </details>
