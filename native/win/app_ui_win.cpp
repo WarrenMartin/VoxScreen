@@ -674,11 +674,21 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
 
             if (id >= IDM_SOURCE_BASE && id < IDM_SOURCE_BASE + 128) {
                 size_t idx = static_cast<size_t>(id - IDM_SOURCE_BASE);
-                std::lock_guard<std::mutex> lk(g_dataMu);
-                if (idx < g_sources.size()) {
-                    vs_rust_action_select_source(g_sources[idx].kind, g_sources[idx].source_id);
+                bool found = false;
+                uint32_t kind = 0;
+                uint32_t sourceId = 0;
+                {
+                    std::lock_guard<std::mutex> lk(g_dataMu);
+                    if (idx < g_sources.size()) {
+                        kind = g_sources[idx].kind;
+                        sourceId = g_sources[idx].source_id;
+                        found = true;
+                    }
                 }
-                populate_source_combo();
+                if (found) {
+                    vs_rust_action_select_source(kind, sourceId);
+                    populate_source_combo();
+                }
                 return 0;
             }
 
@@ -771,18 +781,36 @@ LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
                 case IDC_SOURCE_COMBO:
                     if (code == CBN_SELCHANGE) {
                         int idx = static_cast<int>(SendMessageW(g_sourceCombo, CB_GETCURSEL, 0, 0));
-                        std::lock_guard<std::mutex> lk(g_dataMu);
-                        if (idx >= 0 && static_cast<size_t>(idx) < g_sources.size()) {
-                            vs_rust_action_select_source(g_sources[idx].kind, g_sources[idx].source_id);
+                        bool found = false;
+                        uint32_t kind = 0;
+                        uint32_t sourceId = 0;
+                        {
+                            std::lock_guard<std::mutex> lk(g_dataMu);
+                            if (idx >= 0 && static_cast<size_t>(idx) < g_sources.size()) {
+                                kind = g_sources[idx].kind;
+                                sourceId = g_sources[idx].source_id;
+                                found = true;
+                            }
+                        }
+                        if (found) {
+                            vs_rust_action_select_source(kind, sourceId);
                         }
                     }
                     return 0;
                 case IDC_MIC_COMBO:
                     if (code == CBN_SELCHANGE) {
                         int idx = static_cast<int>(SendMessageW(g_micCombo, CB_GETCURSEL, 0, 0));
-                        std::lock_guard<std::mutex> lk(g_dataMu);
-                        if (idx >= 0 && static_cast<size_t>(idx) < g_mics.size()) {
-                            vs_rust_action_select_mic(g_mics[idx].device_id);
+                        std::string deviceId;
+                        bool found = false;
+                        {
+                            std::lock_guard<std::mutex> lk(g_dataMu);
+                            if (idx >= 0 && static_cast<size_t>(idx) < g_mics.size()) {
+                                deviceId = g_mics[idx].device_id;
+                                found = true;
+                            }
+                        }
+                        if (found) {
+                            vs_rust_action_select_mic(deviceId.c_str());
                         }
                     }
                     return 0;

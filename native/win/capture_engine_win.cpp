@@ -1,20 +1,22 @@
 #include "voxscreen_win_internal.h"
 
 #include <windows.h>
+#include <initguid.h>
 #include <audioclient.h>
 #include <avrt.h>
 #include <codecapi.h>
 #include <d3d11.h>
 #include <dwmapi.h>
 #include <dxgi1_2.h>
-#include <functiondiscoverykeys_devpkey.h>
 #include <ksmedia.h>
 #include <mfapi.h>
 #include <mferror.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
 #include <mmdeviceapi.h>
+#include <propsys.h>
 #include <propvarutil.h>
+#include <functiondiscoverykeys_devpkey.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <shobjidl.h>
@@ -31,6 +33,10 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+#ifndef PW_RENDERFULLCONTENT
+#define PW_RENDERFULLCONTENT 0x00000002
+#endif
 
 using Microsoft::WRL::ComPtr;
 

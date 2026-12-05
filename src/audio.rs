@@ -258,7 +258,7 @@ impl StreamTimeline {
                         self.samples.clear();
                     } else {
                         self.samples
-                            .extend(std::iter::repeat(0.0f32).take(gap_frames * CANONICAL_CHANNELS));
+                            .extend(std::iter::repeat_n(0.0f32, gap_frames * CANONICAL_CHANNELS));
                     }
                     self.samples
                         .extend(&stereo_f32[..(frames as usize * CANONICAL_CHANNELS)]);

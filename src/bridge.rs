@@ -153,7 +153,7 @@ pub fn start_capture(cfg: &VsStartConfig) -> Result<(), String> {
     } else {
         let msg = c_buf_to_string(&err_buf);
         Err(if msg.is_empty() {
-            "Failed to start ScreenCaptureKit session".to_string()
+            "Failed to start capture session".to_string()
         } else {
             msg
         })
