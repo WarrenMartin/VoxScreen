@@ -1,61 +1,66 @@
 # VoxScreen Documentation
 
-**VoxScreen** is an open-source, native screen, internal system audio, and microphone recorder with built-in offline transcription (`.txt` and `.srt`) for **macOS 15+** and **Windows 10/11**.
-
-It pairs OS-native capture frameworks with a shared Rust DSP core — requiring **zero virtual audio drivers**, **zero accounts**, and **zero telemetry**.
-
----
+Native screen, internal system audio, and microphone recorder with offline `.txt` and `.srt` transcription for macOS 15+ and Windows 10/11. Zero virtual audio drivers and zero telemetry.
 
 ## Latest Downloads
 
-<span class="vs-release-meta" id="vs-latest-version">Latest Release: v1.1.0 &middot; MIT License</span>
-
-<div class="grid cards" markdown>
-
--   **macOS (15.0 Sequoia or newer)**
-
-    ---
-
-    Packaged `.dmg` disk image containing `VoxScreen.app`. Built on `ScreenCaptureKit`, `AVAssetWriter`, and Apple `Speech.framework`.
-
-    [Download for macOS (.dmg)](https://github.com/WarrenMartin/VoxScreen/releases/latest){ #dl-macos .md-button .md-button--primary }
-    [Install Guide](installation.md){ .md-button }
-
--   **Windows (10 / 11, x64)**
-
-    ---
-
-    Portable `.zip` archive and standalone `.exe` executable. Built on `DXGI Desktop Duplication`, `WASAPI Loopback`, `Media Foundation`, and `SAPI 5`.
-
-    [Download for Windows (.zip)](https://github.com/WarrenMartin/VoxScreen/releases/latest){ #dl-win-zip .md-button .md-button--primary }
-    [Standalone .exe](https://github.com/WarrenMartin/VoxScreen/releases/latest){ #dl-win-exe .md-button }
-
+<div class="vs-dl-header">
+  <span class="vs-release-meta" id="vs-latest-version">v1.1.0 &middot; MIT License</span>
+  <a class="vs-dl-all" href="https://github.com/WarrenMartin/VoxScreen/releases" target="_blank" rel="noopener">All releases &amp; SHA-256 checksums</a>
 </div>
 
-All official builds are published with `SHA256SUMS.txt` on [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases).
+<div class="vs-dl-grid">
+  <div class="vs-dl-card">
+    <div class="vs-dl-card-top">
+      <div class="vs-dl-title">macOS</div>
+      <div class="vs-dl-req">macOS 15.0 Sequoia or newer &middot; Apple Silicon</div>
+      <p class="vs-dl-desc">Packaged disk image with ScreenCaptureKit capture, hardware H.264/AAC encoding, and on-device Speech.framework transcription.</p>
+    </div>
+    <div class="vs-dl-card-bottom">
+      <div class="vs-dl-file" id="vs-mac-meta">VoxScreen-1.1.0-arm64.dmg &middot; 1.9 MB</div>
+      <div class="vs-dl-actions">
+        <a id="dl-macos" class="vs-btn vs-btn-primary" href="https://github.com/WarrenMartin/VoxScreen/releases/download/v1.1.0/VoxScreen-1.1.0-arm64.dmg">Download .dmg</a>
+        <a class="vs-btn vs-btn-secondary" href="installation/">Install Guide</a>
+      </div>
+    </div>
+  </div>
 
----
+  <div class="vs-dl-card">
+    <div class="vs-dl-card-top">
+      <div class="vs-dl-title">Windows</div>
+      <div class="vs-dl-req">Windows 10 / 11 &middot; x64</div>
+      <p class="vs-dl-desc">Portable archive and standalone binary with DXGI/GDI capture, WASAPI loopback audio, Media Foundation encoding, and offline SAPI 5 transcription.</p>
+    </div>
+    <div class="vs-dl-card-bottom">
+      <div class="vs-dl-file" id="vs-win-meta">VoxScreen-1.1.0-windows-x64.zip &middot; 245 KB</div>
+      <div class="vs-dl-actions">
+        <a id="dl-win-zip" class="vs-btn vs-btn-primary" href="https://github.com/WarrenMartin/VoxScreen/releases/download/v1.1.0/VoxScreen-1.1.0-windows-x64.zip">Download .zip</a>
+        <a id="dl-win-exe" class="vs-btn vs-btn-secondary" href="https://github.com/WarrenMartin/VoxScreen/releases/download/v1.1.0/VoxScreen-1.1.0-windows-x64.exe">Standalone .exe</a>
+      </div>
+    </div>
+  </div>
+</div>
 
 ## Platform Capabilities
 
-| Capability | macOS 15+ | Windows 10 / 11 |
+| Capability | macOS | Windows |
 | --- | --- | --- |
-| **Video Capture** | `ScreenCaptureKit` (displays and windows, up to 4K, 30/60 fps) | `DXGI Desktop Duplication` with automatic GDI / `PrintWindow` fallback (up to 4K, 30/60 fps) |
-| **Internal System Audio** | `ScreenCaptureKit` native loopback (no virtual driver) | `WASAPI Loopback` on default render endpoint (no virtual driver) |
-| **External Microphone** | `SCStream` native mic + idle `AVCaptureSession` preview | `WASAPI Capture` + idle mic preview thread |
-| **Hardware Encoding** | `AVAssetWriter` (H.264 video + AAC audio) | Media Foundation `IMFSinkWriter` (H.264 video + AAC audio) |
-| **Audio DSP & Mixing** | Shared Rust core (`src/audio.rs`): 48 kHz resampler, aligned mixer, `tanh` soft limiter, RMS + peak meters | Shared Rust core (`src/audio.rs`): 48 kHz resampler, aligned mixer, `tanh` soft limiter, RMS + peak meters |
+| **Video Capture** | `ScreenCaptureKit` (displays & windows, up to 4K, 30/60 fps) | `DXGI Desktop Duplication` with GDI / `PrintWindow` fallback (up to 4K, 30/60 fps) |
+| **System Audio** | `ScreenCaptureKit` native loopback (no virtual driver) | `WASAPI Loopback` on default output device (no virtual driver) |
+| **Microphone** | `SCStream` native mic + idle `AVCaptureSession` preview | `WASAPI Capture` + idle preview thread |
+| **Encoding** | `AVAssetWriter` (Hardware H.264 + AAC) | Media Foundation `IMFSinkWriter` (Hardware H.264 + AAC) |
+| **Audio DSP** | Shared Rust core (`src/audio.rs`): 48 kHz resampler, aligned mixer, soft limiter, RMS/peak meters | Shared Rust core (`src/audio.rs`): 48 kHz resampler, aligned mixer, soft limiter, RMS/peak meters |
 | **Output Formats** | Mixed `.mp4` or Separate Tracks `.mov` | Mixed `.mp4` or Separate Tracks `.mp4` |
-| **Offline Transcription** | Apple `Speech.framework` (`.txt` and `.srt`) | Media Foundation decode + Windows `SAPI 5` (`.txt` and `.srt`) |
-| **Capture-Excluded UI** | AppKit Menu Bar + `NSWindowSharingNone` | Win32 System Tray + `WDA_EXCLUDEFROMCAPTURE` |
+| **Transcription** | Apple `Speech.framework` (`.txt` & `.srt`) | Media Foundation decode + Windows `SAPI 5` (`.txt` & `.srt`) |
+| **Window Exclusion** | AppKit Menu Bar + `NSWindowSharingNone` | Win32 System Tray + `WDA_EXCLUDEFROMCAPTURE` |
 
----
+## Documentation Map
 
-## Quick Navigation
-
-- **[Installation](installation.md)** — Download prebuilt releases, verify checksums, or compile from source.
-- **[Usage & Permissions](usage.md)** — Recording workflow, menu bar / tray controls, audio modes, and OS permissions.
-- **[On-Device Transcription](transcription.md)** — Automatic and on-demand `.txt` and `.srt` subtitle generation.
-- **[Configuration & Portable Mode](configuration.md)** — Default paths, `settings.json` schema, and `VOXSCREEN_DATA_DIR`.
-- **[Architecture](architecture.md)** — Data-flow diagram, Rust DSP pipeline, C FFI ABI, native layers, and threading model.
-- **[Build, Troubleshooting & Contributing](development.md)** — Running tests, packaging scripts, CI/CD, and FAQ.
+| Section | Contents |
+| --- | --- |
+| **[Installation](installation.md)** | Prebuilt releases, SHA-256 verification, Gatekeeper / SmartScreen notes, source builds |
+| **[Usage & Permissions](usage.md)** | Recording workflow, menu bar & tray reference, audio modes, OS privacy settings |
+| **[On-Device Transcription](transcription.md)** | Automatic & on-demand `.txt` / `.srt` generation, subtitle cue rules, speech engines |
+| **[Configuration & Portable Mode](configuration.md)** | Default paths, `settings.json` schema, `VOXSCREEN_DATA_DIR` external SSD setup |
+| **[Architecture](architecture.md)** | Data-flow diagram, Rust DSP pipeline, C FFI ABI, native layers, threading model |
+| **[Build, Troubleshooting & Contributing](development.md)** | Unit tests, Clippy, CI/CD workflows, troubleshooting, contributing |

@@ -1,5 +1,7 @@
 # Build, Troubleshooting & Contributing
 
+Testing commands, automated GitHub Actions workflows, common troubleshooting steps, and how to add new cross-platform features.
+
 ## Testing & Linting
 
 Run the unit test suite (resampler, timestamp-aligned mixer, pause flushing, soft limiter, recording clock, config, and transcript formatter) and strict Clippy checks:
@@ -9,8 +11,6 @@ cargo test --verbose
 cargo clippy --all-targets -- -D warnings
 ```
 
----
-
 ## GitHub Actions CI & Release Workflows
 
 | Workflow | Trigger | Actions |
@@ -18,8 +18,6 @@ cargo clippy --all-targets -- -D warnings
 | `.github/workflows/ci.yml` | Push / PR to `main` | Runs `cargo test`, `cargo clippy --all-targets -- -D warnings`, and `cargo build --release` on `macos-15` and `windows-latest`. |
 | `.github/workflows/release.yml` | Git tags matching `v*` | Packages macOS `.dmg` and Windows portable `.zip` + standalone `.exe`, merges `SHA256SUMS.txt`, and publishes a cross-platform GitHub Release. |
 | `.github/workflows/pages.yml` | Push to `main` (`docs/**`, `mkdocs.yml`) | Builds documentation with `mkdocs build --strict` and deploys to GitHub Pages. |
-
----
 
 ## Troubleshooting
 
@@ -47,8 +45,6 @@ Hands-free Bluetooth profiles frequently switch to 16 kHz or 44.1 kHz while syst
 
 The idle microphone monitor runs strictly while the Settings window is open and idle. Closing or hiding the Settings window shuts down the microphone input immediately.
 
----
-
 ## Contributing
 
 To add a new persisted setting or cross-platform feature:
@@ -58,4 +54,4 @@ To add a new persisted setting or cross-platform feature:
 3. Add the controller action in `src/controller.rs` and wire UI controls in both `native/app_ui.m` (macOS) and `native/win/app_ui_win.cpp` (Windows).
 4. Add unit tests in `src/` and verify with `cargo test` and `cargo clippy --all-targets -- -D warnings`.
 
-Open issues and contribution guidelines are tracked on [GitHub](https://github.com/WarrenMartin/VoxScreen/issues).
+Open issues and contribution guidelines are tracked on [GitHub Issues](https://github.com/WarrenMartin/VoxScreen/issues).

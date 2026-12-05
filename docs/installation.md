@@ -1,12 +1,12 @@
 # Installation
 
-Choose your platform below to download the latest release or build directly from source.
+Download the latest release binary for your platform or compile VoxScreen directly from source.
 
-=== "macOS 15+"
+=== "macOS"
 
-    ## Option 1 — Download Prebuilt `.dmg` (Recommended)
+    ### Prebuilt Disk Image (.dmg)
 
-    1. Download the latest `VoxScreen-*.dmg` from [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases/latest).
+    1. Download `VoxScreen-1.1.0-arm64.dmg` from [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases/latest).
     2. Optionally verify the SHA-256 checksum:
 
         ```bash
@@ -15,14 +15,14 @@ Choose your platform below to download the latest release or build directly from
 
     3. Open the `.dmg`, drag **VoxScreen.app** into **Applications**, and launch it.
 
-    !!! note "First-Launch Gatekeeper Note"
-        Release builds are ad-hoc signed. If macOS displays an unverified developer prompt on first launch, right-click **VoxScreen.app** and select **Open**, or remove the quarantine attribute once:
+    !!! note "Gatekeeper First-Launch Note"
+        Release builds are ad-hoc signed. If macOS blocks the first launch, right-click **VoxScreen.app** and select **Open**, or remove the quarantine attribute once:
 
         ```bash
         xattr -dr com.apple.quarantine /Applications/VoxScreen.app
         ```
 
-    ## Option 2 — Build & Run from Source
+    ### Build from Source
 
     **Requirements:** macOS 15.0 (Sequoia) or newer, [Rust (stable)](https://rustup.rs/), and Xcode Command Line Tools (`xcode-select --install`).
 
@@ -32,34 +32,31 @@ Choose your platform below to download the latest release or build directly from
     cargo run --release
     ```
 
-    ## Option 3 — Package `.app` & `.dmg`
+    ### Package `.app` and `.dmg`
 
     ```bash
     ./scripts/package_dmg.sh
     ```
 
-    Outputs:
+    Outputs `dist/VoxScreen.app` and `dist/VoxScreen-<version>-<arch>.dmg`.
 
-    - `dist/VoxScreen.app`
-    - `dist/VoxScreen-<version>-<arch>.dmg`
+=== "Windows"
 
-=== "Windows 10 / 11"
+    ### Prebuilt Portable ZIP or Standalone EXE
 
-    ## Option 1 — Download Portable `.zip` or Standalone `.exe` (Recommended)
-
-    1. Download `VoxScreen-<version>-windows-x64.zip` or standalone `VoxScreen-<version>-windows-x64.exe` from [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases/latest).
+    1. Download `VoxScreen-1.1.0-windows-x64.zip` or `VoxScreen-1.1.0-windows-x64.exe` from [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases/latest).
     2. Optionally verify the SHA-256 hash in PowerShell:
 
         ```powershell
-        Get-FileHash .\VoxScreen-*-windows-x64.exe -Algorithm SHA256
+        Get-FileHash .\VoxScreen-1.1.0-windows-x64.exe -Algorithm SHA256
         ```
 
     3. Run `VoxScreen.exe`. No installer, administrator privileges, or virtual audio drivers are required.
 
     !!! note "Windows SmartScreen Note"
-        Unsigned open-source executables may trigger a Windows Defender SmartScreen prompt on first launch. After verifying the SHA-256 checksum, click **More info -> Run anyway**, or build locally from source below.
+        Unsigned open-source binaries may display a Windows Defender SmartScreen prompt on first launch. Verify the SHA-256 checksum and select **More info -> Run anyway**, or compile locally from source below.
 
-    ## Option 2 — Build & Run from Source
+    ### Build from Source
 
     **Requirements:** Windows 10/11 (x64 or ARM64), [Rust (stable MSVC toolchain)](https://rustup.rs/), and [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the **Desktop development with C++** workload and Windows 10/11 SDK.
 
@@ -69,14 +66,10 @@ Choose your platform below to download the latest release or build directly from
     cargo run --release
     ```
 
-    ## Option 3 — Package Portable `.zip` & `.exe`
+    ### Package Portable `.zip` and `.exe`
 
     ```powershell
     .\scripts\package_windows.ps1
     ```
 
-    Outputs:
-
-    - `dist\VoxScreen-<version>-windows-<arch>.zip`
-    - `dist\VoxScreen-<version>-windows-<arch>.exe`
-    - `dist\SHA256SUMS-windows.txt`
+    Outputs `dist\VoxScreen-<version>-windows-<arch>.zip`, `dist\VoxScreen-<version>-windows-<arch>.exe`, and `dist\SHA256SUMS-windows.txt`.

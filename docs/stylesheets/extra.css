@@ -1,72 +1,61 @@
 /* ==========================================================================
-   VoxScreen Docs — Precision Refinement over Material for MkDocs
+   VoxScreen Documentation — Standardized Design System for MkDocs Material
    ========================================================================== */
-
-:root {
-  --vs-border-light: #e2e8f0;
-  --vs-border-strong-light: #cbd5e1;
-  --vs-surface-light: #f8fafc;
-  --vs-ink-light: #0f172a;
-  --vs-muted-light: #475569;
-
-  --vs-border-dark: #262c36;
-  --vs-border-strong-dark: #374151;
-  --vs-surface-dark: #131720;
-  --vs-bg-dark: #0d1017;
-  --vs-ink-dark: #f1f5f9;
-  --vs-muted-dark: #94a3b8;
-}
-
-/* ---------- Light Scheme Palette ---------- */
 
 [data-md-color-scheme="default"] {
   --md-default-bg-color: #ffffff;
-  --md-default-fg-color: #0f172a;
-  --md-default-fg-color--light: #475569;
-  --md-default-fg-color--lighter: #64748b;
+  --md-default-fg-color: #111827;
+  --md-default-fg-color--light: #4b5563;
+  --md-default-fg-color--lighter: #6b7280;
   --md-primary-fg-color: #ffffff;
-  --md-primary-bg-color: #0f172a;
+  --md-primary-bg-color: #111827;
   --md-accent-fg-color: #2563eb;
   --md-typeset-a-color: #1d4ed8;
   --md-code-bg-color: #f8fafc;
-  --md-code-fg-color: #0f172a;
-  --vs-border: var(--vs-border-light);
-  --vs-border-strong: var(--vs-border-strong-light);
-  --vs-surface: var(--vs-surface-light);
-  --vs-ink: var(--vs-ink-light);
-  --vs-muted: var(--vs-muted-light);
-  --vs-btn-bg: #0f172a;
-  --vs-btn-fg: #ffffff;
-  --vs-btn-hover: #1e293b;
-}
+  --md-code-fg-color: #111827;
 
-/* ---------- Dark Scheme Palette ---------- */
+  --vs-bg: #ffffff;
+  --vs-surface: #f8fafc;
+  --vs-surface-hover: #f1f5f9;
+  --vs-border: #e5e7eb;
+  --vs-border-strong: #d1d5db;
+  --vs-ink: #111827;
+  --vs-muted: #4b5563;
+  --vs-subtle: #6b7280;
+  --vs-btn-bg: #111827;
+  --vs-btn-fg: #ffffff;
+  --vs-btn-hover: #1f2937;
+}
 
 [data-md-color-scheme="slate"] {
-  --md-default-bg-color: #0d1017;
-  --md-default-fg-color: #e2e8f0;
-  --md-default-fg-color--light: #94a3b8;
-  --md-default-fg-color--lighter: #64748b;
-  --md-primary-fg-color: #0d1017;
-  --md-primary-bg-color: #f1f5f9;
-  --md-accent-fg-color: #60a5fa;
-  --md-typeset-a-color: #60a5fa;
-  --md-code-bg-color: #131720;
-  --md-code-fg-color: #e2e8f0;
-  --vs-border: var(--vs-border-dark);
-  --vs-border-strong: var(--vs-border-strong-dark);
-  --vs-surface: var(--vs-surface-dark);
-  --vs-ink: var(--vs-ink-dark);
-  --vs-muted: var(--vs-muted-dark);
-  --vs-btn-bg: #f1f5f9;
-  --vs-btn-fg: #0d1017;
-  --vs-btn-hover: #e2e8f0;
+  --md-default-bg-color: #0d1117;
+  --md-default-fg-color: #e6edf3;
+  --md-default-fg-color--light: #9da7b3;
+  --md-default-fg-color--lighter: #7d8590;
+  --md-primary-fg-color: #0d1117;
+  --md-primary-bg-color: #e6edf3;
+  --md-accent-fg-color: #58a6ff;
+  --md-typeset-a-color: #58a6ff;
+  --md-code-bg-color: #161b22;
+  --md-code-fg-color: #e6edf3;
+
+  --vs-bg: #0d1117;
+  --vs-surface: #161b22;
+  --vs-surface-hover: #1c2128;
+  --vs-border: #30363d;
+  --vs-border-strong: #484f58;
+  --vs-ink: #f0f6fc;
+  --vs-muted: #9da7b3;
+  --vs-subtle: #7d8590;
+  --vs-btn-bg: #f0f6fc;
+  --vs-btn-fg: #0d1117;
+  --vs-btn-hover: #d8dee4;
 }
 
-/* ---------- Header: Flat, Hairline-Bordered, Translucent ---------- */
+/* ---------- Header ---------- */
 
 .md-header {
-  background-color: color-mix(in srgb, var(--md-default-bg-color) 90%, transparent);
+  background-color: color-mix(in srgb, var(--vs-bg) 92%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   color: var(--vs-ink);
@@ -81,22 +70,17 @@
 .md-header__title {
   font-weight: 700;
   letter-spacing: -0.02em;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
 }
 
 .md-header__button.md-logo img,
 .md-header__button.md-logo svg {
-  height: 1.35rem;
-  width: 1.35rem;
+  height: 1.3rem;
+  width: 1.3rem;
 }
 
 .md-header__source {
   color: var(--vs-muted);
-}
-
-.md-source__repository {
-  font-weight: 600;
-  font-size: 0.72rem;
 }
 
 /* ---------- Search Form & Inputs ---------- */
@@ -104,8 +88,8 @@
 .md-search__form {
   background-color: var(--vs-surface) !important;
   border: 1px solid var(--vs-border);
-  border-radius: 7px;
-  height: 1.85rem;
+  border-radius: 6px;
+  height: 1.8rem;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
@@ -115,47 +99,47 @@
 
 [data-md-toggle="search"]:checked ~ .md-header .md-search__form,
 .md-search__form:focus-within {
-  background-color: var(--md-default-bg-color) !important;
+  background-color: var(--vs-bg) !important;
   border-color: var(--md-accent-fg-color);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-accent-fg-color) 20%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--md-accent-fg-color) 22%, transparent);
 }
 
 .md-search__input {
   color: var(--vs-ink) !important;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
 }
 
 .md-search__input::placeholder {
-  color: var(--vs-muted) !important;
-  opacity: 0.85;
+  color: var(--vs-subtle) !important;
+  opacity: 1;
 }
 
 .md-search__icon {
-  color: var(--vs-muted) !important;
+  color: var(--vs-subtle) !important;
 }
 
 .md-search__output {
   border: 1px solid var(--vs-border);
   border-radius: 8px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
   margin-top: 6px;
 }
 
-/* ---------- Sidebar & Right TOC ---------- */
+/* ---------- Sidebar & Table of Contents ---------- */
 
 .md-sidebar--primary {
   border-right: 1px solid var(--vs-border);
 }
 
 .md-nav {
-  font-size: 0.74rem;
+  font-size: 0.73rem;
 }
 
 .md-nav__link {
-  padding: 0.24rem 0.55rem;
+  padding: 0.28rem 0.6rem;
   border-radius: 5px;
   margin-top: 0.12rem;
-  transition: background-color 0.12s ease, color 0.12s ease;
+  color: var(--vs-muted);
 }
 
 .md-nav__link:hover {
@@ -170,15 +154,15 @@
 }
 
 .md-nav--secondary .md-nav__title {
-  font-size: 0.66rem;
+  font-size: 0.65rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--vs-muted);
+  color: var(--vs-subtle);
   box-shadow: none;
   background: transparent;
 }
 
-/* ---------- Typography ---------- */
+/* ---------- Typography Rhythm ---------- */
 
 .md-typeset {
   font-size: 0.78rem;
@@ -186,109 +170,198 @@
 }
 
 .md-typeset h1 {
-  font-weight: 750;
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   color: var(--vs-ink);
-  margin: 0 0 0.75rem;
-  font-size: 1.85rem;
-  line-height: 1.2;
+  font-size: 1.75rem;
+  line-height: 1.25;
+  margin: 0 0 0.6rem;
 }
 
 .md-typeset h2 {
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: -0.02em;
   color: var(--vs-ink);
-  font-size: 1.28rem;
-  margin: 2rem 0 0.75rem;
-  padding-bottom: 0.4rem;
+  font-size: 1.2rem;
+  line-height: 1.35;
+  margin: 2rem 0 0.8rem;
+  padding-bottom: 0.42rem;
   border-bottom: 1px solid var(--vs-border);
 }
 
 .md-typeset h3 {
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   color: var(--vs-ink);
-  font-size: 1rem;
-  margin: 1.4rem 0 0.45rem;
+  font-size: 0.96rem;
+  margin: 1.35rem 0 0.45rem;
+}
+
+.md-typeset p {
+  color: var(--vs-muted);
+}
+
+.md-typeset strong {
+  color: var(--vs-ink);
 }
 
 .md-typeset hr {
   border-bottom: 1px solid var(--vs-border);
-  margin: 1.6rem 0;
+  margin: 1.5rem 0;
 }
 
-/* ---------- Download Grid Cards & Sharp Buttons ---------- */
+/* ---------- Standardized Download Cards ---------- */
 
-.md-typeset .grid.cards > ul > li {
-  border: 1px solid var(--vs-border);
-  border-radius: 8px;
-  background-color: var(--vs-surface);
-  padding: 1.15rem 1.25rem;
-  box-shadow: none !important;
-  transition: border-color 0.15s ease;
-}
-
-.md-typeset .grid.cards > ul > li:hover {
-  border-color: var(--vs-border-strong);
-  box-shadow: none !important;
-}
-
-.md-typeset .grid.cards > ul > li > hr {
-  margin: 0.65rem 0 0.85rem;
-  border-bottom-color: var(--vs-border);
-}
-
-.md-typeset .md-button {
-  border-radius: 6px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 0.46rem 0.95rem;
-  border: 1px solid var(--vs-border-strong);
-  background-color: var(--md-default-bg-color);
-  color: var(--vs-ink);
-  box-shadow: none !important;
-  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
-}
-
-.md-typeset .md-button:hover,
-.md-typeset .md-button:focus {
-  background-color: var(--vs-surface);
-  border-color: var(--vs-ink);
-  color: var(--vs-ink);
-}
-
-.md-typeset .md-button--primary {
-  background-color: var(--vs-btn-bg);
-  border-color: var(--vs-btn-bg);
-  color: var(--vs-btn-fg) !important;
-}
-
-.md-typeset .md-button--primary:hover,
-.md-typeset .md-button--primary:focus {
-  background-color: var(--vs-btn-hover);
-  border-color: var(--vs-btn-hover);
-  color: var(--vs-btn-fg) !important;
+.vs-dl-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.85rem;
 }
 
 .vs-release-meta {
   display: inline-block;
   font-family: var(--md-code-font-family);
-  font-size: 0.7rem;
+  font-size: 0.68rem;
+  font-weight: 500;
   color: var(--vs-muted);
-  background: var(--vs-surface);
+  background-color: var(--vs-surface);
   border: 1px solid var(--vs-border);
   border-radius: 5px;
-  padding: 0.16rem 0.5rem;
-  margin-bottom: 0.9rem;
+  padding: 0.16rem 0.52rem;
+}
+
+.vs-dl-all {
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.vs-dl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 0 0 1.4rem;
+}
+
+.vs-dl-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid var(--vs-border);
+  border-radius: 8px;
+  background-color: var(--vs-surface);
+  transition: border-color 0.15s ease;
+}
+
+.vs-dl-card:hover {
+  border-color: var(--vs-border-strong);
+}
+
+.vs-dl-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--vs-ink);
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+}
+
+.vs-dl-req {
+  font-size: 0.69rem;
+  color: var(--vs-subtle);
+  margin-top: 0.18rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--vs-border);
+}
+
+.vs-dl-desc {
+  font-size: 0.74rem;
+  line-height: 1.58;
+  color: var(--vs-muted);
+  margin: 0.72rem 0 0 !important;
+}
+
+.vs-dl-card-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.vs-dl-file {
+  font-family: var(--md-code-font-family);
+  font-size: 0.67rem;
+  color: var(--vs-subtle);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vs-dl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.md-typeset a.vs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.05rem;
+  padding: 0 0.88rem;
+  border-radius: 6px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none !important;
+  border: 1px solid var(--vs-border-strong);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.md-typeset a.vs-btn-primary {
+  background-color: var(--vs-btn-bg);
+  border-color: var(--vs-btn-bg);
+  color: var(--vs-btn-fg) !important;
+}
+
+.md-typeset a.vs-btn-primary:hover,
+.md-typeset a.vs-btn-primary:focus {
+  background-color: var(--vs-btn-hover);
+  border-color: var(--vs-btn-hover);
+  color: var(--vs-btn-fg) !important;
+}
+
+.md-typeset a.vs-btn-secondary {
+  background-color: var(--vs-bg);
+  border-color: var(--vs-border-strong);
+  color: var(--vs-ink) !important;
+}
+
+.md-typeset a.vs-btn-secondary:hover,
+.md-typeset a.vs-btn-secondary:focus {
+  background-color: var(--vs-surface-hover);
+  border-color: var(--vs-ink);
+  color: var(--vs-ink) !important;
+}
+
+@media screen and (max-width: 680px) {
+  .vs-dl-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- Tables ---------- */
 
 .md-typeset table:not([class]) {
+  width: 100%;
   border: 1px solid var(--vs-border);
   border-radius: 8px;
   box-shadow: none;
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   overflow: hidden;
 }
 
@@ -297,16 +370,17 @@
   color: var(--vs-ink);
   font-weight: 650;
   border-bottom: 1px solid var(--vs-border);
-  padding: 0.65rem 0.85rem;
+  padding: 0.62rem 0.85rem;
 }
 
 .md-typeset table:not([class]) td {
   border-top: 1px solid var(--vs-border);
-  padding: 0.65rem 0.85rem;
+  padding: 0.62rem 0.85rem;
+  color: var(--vs-muted);
 }
 
 .md-typeset table:not([class]) tr:hover td {
-  background-color: color-mix(in srgb, var(--vs-surface) 70%, transparent);
+  background-color: color-mix(in srgb, var(--vs-surface) 65%, transparent);
 }
 
 /* ---------- Code Blocks & Inline Code ---------- */
@@ -321,11 +395,11 @@
 .md-typeset pre > code {
   border: 1px solid var(--vs-border);
   border-radius: 7px;
-  padding: 0.95rem 1.05rem;
+  padding: 0.9rem 1rem;
 }
 
 .md-clipboard {
-  color: var(--vs-muted);
+  color: var(--vs-subtle);
 }
 
 /* ---------- Content Tabs (macOS / Windows) ---------- */
@@ -334,26 +408,34 @@
   border: 1px solid var(--vs-border);
   border-radius: 8px;
   overflow: hidden;
-  margin: 1rem 0 1.4rem;
+  margin: 0.9rem 0 1.35rem;
 }
 
 .md-typeset .tabbed-labels {
   background-color: var(--vs-surface);
   box-shadow: inset 0 -1px 0 var(--vs-border);
-  padding: 0 0.4rem;
+  padding: 0 0.35rem;
 }
 
 .md-typeset .tabbed-labels > label {
-  font-size: 0.74rem;
+  font-size: 0.73rem;
   font-weight: 600;
-  padding: 0.65rem 0.9rem;
+  padding: 0.62rem 0.9rem;
 }
 
 .md-typeset .tabbed-content {
   padding: 0.9rem 1.15rem 1rem;
 }
 
-/* ---------- Admonitions / Callouts ---------- */
+.md-typeset .tabbed-content > :first-child {
+  margin-top: 0;
+}
+
+.md-typeset .tabbed-content > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- Admonitions ---------- */
 
 .md-typeset .admonition,
 .md-typeset details {
@@ -362,7 +444,7 @@
   border-radius: 6px;
   box-shadow: none !important;
   background-color: var(--vs-surface);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
 }
 
 .md-typeset .admonition-title,
@@ -376,20 +458,16 @@
 
 /* ---------- Footer ---------- */
 
-.md-footer {
-  background-color: var(--vs-surface);
-  color: var(--vs-muted);
-  border-top: 1px solid var(--vs-border);
-}
-
+.md-footer,
 .md-footer-meta {
   background-color: var(--vs-surface);
+  color: var(--vs-muted);
   border-top: 1px solid var(--vs-border);
 }
 
 .md-footer-meta__inner,
 .md-copyright {
-  color: var(--vs-muted);
+  color: var(--vs-subtle);
   font-size: 0.7rem;
 }
 

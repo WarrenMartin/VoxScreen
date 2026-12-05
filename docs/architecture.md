@@ -1,8 +1,6 @@
 # Architecture
 
-VoxScreen splits responsibilities between a shared, unit-tested **Rust core** (`src/`) and thin **platform-native bridges** (`native/*.m` on macOS and `native/win/*.cpp` on Windows) connected via a static C FFI ABI (`native/voxscreen_bridge.h`).
-
----
+VoxScreen separates platform-independent logic in a shared, unit-tested Rust core (`src/`) from thin OS-native bridges (`native/*.m` on macOS, `native/win/*.cpp` on Windows) via a static C FFI ABI (`native/voxscreen_bridge.h`).
 
 ## High-Level Data Flow
 
@@ -17,8 +15,6 @@ flowchart LR
     DSP -->|"48 kHz Stereo Normalized<br/>or Mixed + Soft-Limited"| CAP
     CAP -->|"Hardware H.264 + AAC"| OUT[".mp4 (Mixed / Win Multi-Track)<br/>or .mov (macOS Separate Tracks)"]
 ```
-
----
 
 ## Project Layout
 
@@ -49,13 +45,11 @@ flowchart LR
 └── build.rs                       # Target-aware compiler (macOS ObjC / Windows C++17)
 ```
 
----
-
 ## Shared Rust Core & DSP Pipeline
 
 ### Real-Time Audio Engine (`src/audio.rs`)
 
-- **`StereoResampler`:** Stateful linear resampler preserving fractional phase and previous-sample history across packet boundaries, normalizing arbitrary device sample rates (e.g., 16 kHz, 44.1 kHz, 48 kHz, 96 kHz) to canonical `48,000 Hz` interleaved stereo `f32`.
+- **`StereoResampler`:** Stateful linear resampler preserving fractional phase and previous-sample history across packet boundaries, normalizing arbitrary device sample rates (16 kHz, 44.1 kHz, 48 kHz, 96 kHz) to canonical `48,000 Hz` interleaved stereo `f32`.
 - **`StereoAudioMixer`:** Aligns System Audio and Microphone timelines by microsecond presentation timestamp:
     - `JITTER_TOLERANCE_SAMPLES = 960` (20 ms @ 48 kHz) absorbs minor OS callback jitter.
     - `MAX_LEAD_SAMPLES = 4,800` (100 ms @ 48 kHz) prevents stalls when one stream is silent or inactive.
@@ -65,9 +59,7 @@ flowchart LR
 
 ### State Machine (`src/state.rs`)
 
-`RecordingStatus` transitions cleanly across `Idle`, `Preparing`, `Recording`, `Paused`, `Finalizing`, and `Error`. `RecordingClock` tracks active recording duration in milliseconds while excluding paused intervals.
-
----
+`RecordingStatus` transitions across `Idle`, `Preparing`, `Recording`, `Paused`, `Finalizing`, and `Error`. `RecordingClock` tracks active elapsed duration in milliseconds while excluding paused intervals.
 
 ## C FFI Contract (`native/voxscreen_bridge.h`)
 
@@ -77,23 +69,19 @@ flowchart LR
 - **Rust -> Native:** `vs_ui_run`, `vs_ui_notify_state_changed`, `vs_capture_start`, `vs_capture_set_paused`, `vs_capture_stop`, `vs_mic_monitor_set_enabled`, `vs_transcribe_recording`, `vs_open_path_in_finder`, `vs_open_folder_in_finder`, `vs_choose_output_folder`.
 - **Native -> Rust:** `vs_rust_init`, `vs_rust_get_snapshot`, `vs_rust_process_audio`, `vs_rust_flush_mixer`, `vs_rust_action_*`, `vs_rust_on_capture_started`, `vs_rust_on_capture_stopped`, `vs_rust_on_capture_error`, `vs_rust_on_transcription_finished`.
 
----
-
 ## Native Platform Layers
 
-=== "macOS 15+"
+=== "macOS"
 
     - **`native/capture_engine.m`:** Manages `SCStream` and `AVAssetWriter` (hardware H.264 + AAC) serially on `com.voxscreen.writer`, with zero-heap-allocation CoreAudio PCM extraction and an idle `AVCaptureSession` mic preview active only while Settings is visible.
     - **`native/transcriber.m`:** `SFSpeechRecognizer` pipeline on `com.voxscreen.transcriber`.
     - **`native/app_ui.m`:** AppKit `NSStatusItem` menu bar UI, capture-excluded Settings window (`NSWindowSharingNone`), and CoreGraphics level meters polling `VsUiSnapshot` at 20 Hz.
 
-=== "Windows 10 / 11"
+=== "Windows"
 
     - **`native/win/capture_engine_win.cpp`:** Display capture via `IDXGIOutputDuplication` with seamless GDI `BitBlt` / `PrintWindow` fallback, WASAPI Loopback + Capture threads, idle mic preview thread, Media Foundation `IMFSinkWriter`, and `IFileOpenDialog` folder picker.
     - **`native/win/transcriber_win.cpp`:** Media Foundation `IMFSourceReader` audio decode + in-proc `SAPI 5` offline recognizer.
     - **`native/win/app_ui_win.cpp`:** Per-monitor DPI-aware dark-mode Win32 window (`DWMWA_USE_IMMERSIVE_DARK_MODE`, `WDA_EXCLUDEFROMCAPTURE`), procedural 32-bit ARGB icons, GDI meters, and `Shell_NotifyIconW` system tray menu.
-
----
 
 ## Threading & Locking Model
 
