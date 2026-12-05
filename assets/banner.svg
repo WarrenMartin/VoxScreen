@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="VoxScreen — Native macOS Screen, System Audio, Microphone Recorder &amp; On-Device Transcriber">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="VoxScreen — Native macOS &amp; Windows Screen, System Audio, Microphone Recorder &amp; On-Device Transcriber">
   <defs>
     <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#0f1320"/>
@@ -56,14 +56,14 @@
   <g transform="translate(298, 128)">
     <text x="0" y="0" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff" letter-spacing="-1.8">VoxScreen</text>
 
-    <!-- Version Pill -->
+    <!-- Platform Pill -->
     <g transform="translate(362, -46)">
-      <rect x="0" y="0" width="96" height="32" rx="16" fill="#f43f5e" fill-opacity="0.18" stroke="#fb7185" stroke-opacity="0.48" stroke-width="1.2"/>
-      <text x="48" y="21" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', monospace" font-size="14" font-weight="700" fill="#fda4af">macOS 15+</text>
+      <rect x="0" y="0" width="164" height="32" rx="16" fill="#f43f5e" fill-opacity="0.18" stroke="#fb7185" stroke-opacity="0.48" stroke-width="1.2"/>
+      <text x="82" y="21" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', monospace" font-size="14" font-weight="700" fill="#fda4af">macOS &amp; Windows</text>
     </g>
 
-    <text x="2" y="42" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="400" fill="#cbd5e1">Native macOS screen, internal system audio &amp; microphone recorder</text>
-    <text x="2" y="72" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#94a3b8">Built in Rust &amp; Objective-C · Zero virtual audio drivers · On-device .txt &amp; .srt transcription</text>
+    <text x="2" y="42" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="22" font-weight="400" fill="#cbd5e1">Native macOS &amp; Windows screen, system audio &amp; microphone recorder</text>
+    <text x="2" y="72" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="400" fill="#94a3b8">Built in Rust, Objective-C &amp; C++ · Zero virtual drivers · On-device .txt &amp; .srt transcription</text>
   </g>
 
   <!-- Live Audio Meter Visual Accent (right side) -->
