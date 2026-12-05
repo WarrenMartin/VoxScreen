@@ -2,60 +2,71 @@
 
 # Usage & Permissions
 
-Step-by-step recording workflow, audio track modes, menu bar and system tray controls, and OS privacy permissions.
+Recording lifecycle state machine, menu bar and system tray controls, audio track modes, real-time level metering, and OS privacy permissions.
 
-## Recording Workflow
+## Recording Lifecycle
 
-1. **Select capture source:** Open VoxScreen from the macOS menu bar or Windows system tray. Pick any connected **Display** or open **Window** under *Screen / Window*, and use the refresh button to re-enumerate newly opened windows or displays.
-2. **Toggle audio inputs:** Enable **Internal / Meeting Audio** and/or **External Microphone**. While the Settings window is visible and idle, a live microphone preview feeds the input meter so you can check levels before recording.
-3. **Configure options:** Expand **More Options...** to select a microphone device, switch between **Mixed** and **Separate Tracks**, choose **30 fps** or **60 fps**, enable **Auto-Transcribe (.txt & .srt)**, or change the output folder.
-4. **Start recording:** Click **Start Recording**. The Settings window hides automatically and excludes itself from capture (`NSWindowSharingNone` on macOS, `WDA_EXCLUDEFROMCAPTURE` on Windows).
-5. **Pause, resume, or stop:** Control active captures from the menu bar or system tray. Paused intervals are excluded cleanly from both video and audio presentation timestamps.
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#000000', 'primaryColor': '#0a0a0a', 'primaryTextColor': '#ededed', 'primaryBorderColor': '#333333', 'lineColor': '#737373', 'secondaryColor': '#111111', 'tertiaryColor': '#0a0a0a', 'edgeLabelBackground': '#000000'}}}%%
+flowchart LR
+    IDLE["Idle<br/>(Settings Open: Mic Preview)"] -->|"Start Recording"| PREP["Preparing<br/>(Auto-Hide Window)"]
+    PREP -->|"Stream Ready"| REC["Recording<br/>(Clock Running)"]
+    REC -->|"Pause"| PAUSED["Paused<br/>(Flush Mixer · Freeze Clock)"]
+    PAUSED -->|"Resume"| REC
+    REC -->|"Stop"| FIN["Finalizing<br/>(Flush Mixer · Close Container)"]
+    PAUSED -->|"Stop"| FIN
+    FIN -->|"Saved (.mp4 / .mov)"| TX["Optional Auto-Transcribe<br/>(.txt & .srt)"]
+    TX --> IDLE
+```
+
+## Capture Workflow
+
+- **Source selection:** Open VoxScreen from the macOS menu bar or Windows system tray, choose any display or window in *Screen / Window*, and click refresh whenever monitors or windows change.
+- **Audio verification:** Toggle **Internal / Meeting Audio** and **External Microphone**. While the Settings window is visible and idle, live microphone preview drives the input meter.
+- **Advanced options:** Expand **More Options...** to select a microphone device, switch between **Mixed** and **Separate Tracks**, set frame rate (`30 fps` or `60 fps`), toggle **Auto-Transcribe (.txt & .srt)**, or change the output folder.
+- **Capture exclusion:** Starting a recording hides the Settings window automatically and marks it capture-excluded (`NSWindowSharingNone` on macOS, `WDA_EXCLUDEFROMCAPTURE` on Windows).
 
 ## Menu Bar & System Tray Reference
 
-| Menu Action | Behavior |
-| --- | --- |
-| **Start Recording / Stop Recording (MM:SS)** | Starts capture with saved preferences, or stops and finalizes the output file asynchronously. |
-| **Pause Recording / Resume Recording** | Flushes buffered mixer audio, pauses recording, and re-anchors timestamps on resume. |
-| **Capture Source** | Submenu listing all displays and windows, plus **Refresh List**. |
-| **Internal / Meeting Audio** | Toggles system loopback audio capture while idle. |
-| **External Microphone** | Toggles microphone capture while idle. |
-| **Auto-Transcribe (.txt & .srt)** | Automatically transcribes each completed recording locally. |
-| **Transcribe Last Recording** | Triggers offline speech-to-text on demand for the most recent recording. |
-| **Reveal Last Recording / Transcript** | Selects the saved video or `.txt` file in Finder (macOS) or Explorer (Windows). |
-| **Open Recordings Folder** | Opens the configured output directory. |
+| Menu Item | State Availability | Behavior |
+| --- | --- | --- |
+| **Start Recording** | Idle / Error | Starts capture with persisted settings and hides the Settings window. |
+| **Stop Recording (`MM:SS`)** | Recording / Paused | Flushes remaining audio and finalizes output asynchronously. |
+| **Pause / Resume Recording** | Recording / Paused | Flushes buffered mixer audio and excludes paused intervals from A/V PTS. |
+| **Capture Source** | Idle / Error | Lists all active displays and windows, plus **Refresh List**. |
+| **Internal / Meeting Audio** | Idle / Error | Enables or disables system loopback capture. |
+| **External Microphone** | Idle / Error | Enables or disables microphone capture. |
+| **Auto-Transcribe (`.txt` & `.srt`)** | Idle / Error | Triggers offline transcription automatically after each recording completes. |
+| **Transcribe Last Recording** | Idle (with recording) | Runs offline speech-to-text on demand for the most recent file. |
+| **Reveal Last Recording / Transcript** | When file exists | Highlights the video or `.txt` file in Finder (macOS) or Explorer (Windows). |
+| **Open Recordings Folder** | Always | Opens the configured output directory. |
 
-## Audio Modes & Level Metering
+## Audio Modes & Metering
 
-Every incoming audio packet is converted to stereo `f32` and resampled to canonical **48,000 Hz stereo** in `src/audio.rs`.
+All audio inputs are converted to stereo `f32` and resampled to canonical `48,000 Hz` stereo inside `src/audio.rs`.
 
-| Audio Mode | Output Container | Audio Track Layout | Best For |
+| Audio Mode | Container | Track Layout | Intended Use |
 | --- | --- | --- | --- |
-| **Mixed** *(default)* | `.mp4` | 1 stereo AAC track (192 kbps) mixed in Rust with timestamp alignment and `tanh` soft limiting | Sharing, web uploads, messaging apps, and meeting archives |
-| **Separate Tracks** | `.mov` (macOS) / `.mp4` (Windows) | 2 independent AAC tracks: System Audio (192 kbps) and Microphone (128 kbps) | Editing in Final Cut Pro, DaVinci Resolve, or Premiere Pro |
+| **Mixed** *(default)* | `.mp4` | 1 stereo AAC track (`192 kbps`), timestamp-aligned and `tanh` soft-limited | Instant sharing, web upload, and meeting archives |
+| **Separate Tracks** | `.mov` (macOS) / `.mp4` (Windows) | 2 independent AAC tracks: System Audio (`192 kbps`) + Microphone (`128 kbps`) | Editing in Final Cut Pro, DaVinci Resolve, or Premiere Pro |
 
-### Level Metering
-
-`AudioMeter` maps RMS and peak amplitude from `[-60 dBFS, 0 dBFS]` to `[0.0, 1.0]` with fast attack (75% weight), smooth release (30% weight), a **650 ms peak-hold** indicator, and automatic decay after 60 ms of silence.
+- **`AudioMeter` scaling:** Maps RMS and peak amplitude from `[-60 dBFS, 0 dBFS]` to `[0.0, 1.0]` using fast attack (`0.75` weight), smooth release (`0.30` weight), `650 ms` peak-hold, and stale decay after `60 ms`.
 
 ## Permissions & Privacy
 
-VoxScreen runs **100% locally** with zero telemetry, zero accounts, and zero background network traffic. When the Settings window is closed and idle, the microphone stream shuts down completely.
+VoxScreen performs zero network calls, zero telemetry, and shuts down microphone preview immediately when the Settings window closes.
 
 === "macOS"
 
-    macOS prompts only for the permissions you use:
-
-    1. **Screen & System Audio Recording** — *System Settings -> Privacy & Security -> Screen & System Audio Recording*
-    2. **Microphone** — *System Settings -> Privacy & Security -> Microphone* (only when microphone capture is enabled)
-    3. **Speech Recognition** — *System Settings -> Privacy & Security -> Speech Recognition* (only when transcription is used)
+    - **Screen & System Audio Recording:** *System Settings -> Privacy & Security -> Screen & System Audio Recording*
+    - **Microphone:** *System Settings -> Privacy & Security -> Microphone* (requested only when microphone capture is enabled)
+    - **Speech Recognition:** *System Settings -> Privacy & Security -> Speech Recognition* (requested only when transcription is used)
 
     !!! warning "Restart Once After Granting Screen Recording"
-        After enabling **Screen & System Audio Recording** for the first time (or after replacing `VoxScreen.app` with a newly compiled build), quit and relaunch VoxScreen once so macOS applies the updated permission.
+        After enabling **Screen & System Audio Recording** for the first time (or after replacing `VoxScreen.app` with a newly compiled build), quit and reopen VoxScreen once so macOS applies the updated TCC entry.
 
 === "Windows"
 
-    - **Screen & System Audio:** Captured natively via DXGI Desktop Duplication (or GDI fallback) and WASAPI Loopback under standard user privileges.
-    - **Microphone:** Ensure desktop apps have access in *Windows Settings -> Privacy & security -> Microphone* (linked under **Windows Settings** in the tray menu).
-    - **Offline Speech Recognition:** Install an offline speech language pack under *Windows Settings -> Time & language -> Speech* if you use local SAPI 5 transcription.
+    - **Screen & System Audio:** Uses DXGI Desktop Duplication (or GDI fallback) and WASAPI Loopback under standard user privileges.
+    - **Microphone:** Enable desktop app access in *Windows Settings -> Privacy & security -> Microphone* (linked under **Windows Settings** in the tray menu).
+    - **Offline Speech Recognition:** Install an offline speech language pack under *Windows Settings -> Time & language -> Speech* for local SAPI 5 transcription.

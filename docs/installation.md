@@ -2,31 +2,52 @@
 
 # Installation
 
-Install VoxScreen from prebuilt GitHub Releases or compile directly from source on macOS or Windows.
+Download official prebuilt binaries from [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases/latest) or compile directly from source on macOS and Windows.
+
+## System Requirements
+
+| Platform | Minimum OS | Runtime Dependencies | Build Toolchain (Source Only) |
+| --- | --- | --- | --- |
+| **macOS** | macOS 15.0 Sequoia (`arm64`) | None (native `ScreenCaptureKit`, `AVFoundation`, `Speech`) | Rust stable + Xcode Command Line Tools |
+| **Windows** | Windows 10 / 11 (`x64`) | None (native `DXGI`, `WASAPI`, `Media Foundation`, `SAPI 5`) | Rust stable (MSVC) + Visual Studio C++ Build Tools & Windows SDK |
+
+## Prebuilt Installation & Verification
 
 === "macOS"
 
-    ### Prebuilt Disk Image (.dmg)
+    - **Download:** Fetch `VoxScreen-1.1.0-arm64.dmg` and `SHA256SUMS.txt` from [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases/latest).
+    - **Install:** Open the `.dmg`, drag `VoxScreen.app` into `/Applications`, and launch.
+    - **Verify checksum:**
 
-    1. Download `VoxScreen-1.1.0-arm64.dmg` from [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases/latest).
-    2. Verify the SHA-256 checksum (optional):
-
-        ```bash title="Terminal"
-        shasum -a 256 -c SHA256SUMS.txt
-        ```
-
-    3. Open the `.dmg`, drag **VoxScreen.app** into **Applications**, and launch it.
+    ```bash title="Terminal"
+    shasum -a 256 -c SHA256SUMS.txt
+    ```
 
     !!! note "Gatekeeper First-Launch Note"
-        Release builds are ad-hoc signed. If macOS blocks the first launch, right-click **VoxScreen.app** and select **Open**, or remove the quarantine attribute once:
+        Release builds are ad-hoc signed. On first launch, right-click `VoxScreen.app` and select **Open**, or clear quarantine once:
 
         ```bash title="Terminal"
         xattr -dr com.apple.quarantine /Applications/VoxScreen.app
         ```
 
-    ### Build from Source
+=== "Windows"
 
-    **Requirements:** macOS 15.0 (Sequoia) or newer, [Rust (stable)](https://rustup.rs/), and Xcode Command Line Tools (`xcode-select --install`).
+    - **Download:** Fetch `VoxScreen-1.1.0-windows-x64.zip` (portable bundle) or `VoxScreen-1.1.0-windows-x64.exe` (standalone executable) from [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases/latest).
+    - **Install:** Run `VoxScreen.exe` directly — no installer, admin elevation, or virtual audio drivers required.
+    - **Verify checksum:**
+
+    ```powershell title="PowerShell"
+    Get-FileHash .\VoxScreen-1.1.0-windows-x64.exe -Algorithm SHA256
+    ```
+
+    !!! note "Windows SmartScreen Note"
+        Unsigned standalone binaries may trigger Windows Defender SmartScreen on first launch. Compare the SHA-256 hash against `SHA256SUMS.txt` and choose **More info -> Run anyway**, or compile from source below.
+
+## Build & Package from Source
+
+=== "macOS"
+
+    ### Compile & Run
 
     ```bash title="Terminal"
     git clone https://github.com/WarrenMartin/VoxScreen.git
@@ -40,27 +61,12 @@ Install VoxScreen from prebuilt GitHub Releases or compile directly from source 
     ./scripts/package_dmg.sh
     ```
 
-    Outputs `dist/VoxScreen.app` and `dist/VoxScreen-<version>-<arch>.dmg`.
+    - `dist/VoxScreen.app` — ad-hoc signed application bundle with procedural `AppIcon.icns`.
+    - `dist/VoxScreen-<version>-<arch>.dmg` — compressed, `hdiutil`-verified disk image.
 
 === "Windows"
 
-    ### Prebuilt Portable ZIP or Standalone EXE
-
-    1. Download `VoxScreen-1.1.0-windows-x64.zip` or `VoxScreen-1.1.0-windows-x64.exe` from [GitHub Releases](https://github.com/WarrenMartin/VoxScreen/releases/latest).
-    2. Verify the SHA-256 hash (optional):
-
-        ```powershell title="PowerShell"
-        Get-FileHash .\VoxScreen-1.1.0-windows-x64.exe -Algorithm SHA256
-        ```
-
-    3. Run `VoxScreen.exe`. No installer, administrator privileges, or virtual audio drivers are required.
-
-    !!! note "Windows SmartScreen Note"
-        Unsigned open-source binaries may display a Windows Defender SmartScreen prompt on first launch. Verify the SHA-256 checksum and select **More info -> Run anyway**, or compile locally from source below.
-
-    ### Build from Source
-
-    **Requirements:** Windows 10/11 (x64 or ARM64), [Rust (stable MSVC toolchain)](https://rustup.rs/), and [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the **Desktop development with C++** workload and Windows 10/11 SDK.
+    ### Compile & Run
 
     ```powershell title="PowerShell"
     git clone https://github.com/WarrenMartin/VoxScreen.git
@@ -68,10 +74,12 @@ Install VoxScreen from prebuilt GitHub Releases or compile directly from source 
     cargo run --release
     ```
 
-    ### Package Portable `.zip` and `.exe`
+    ### Package Portable `.zip` and Standalone `.exe`
 
     ```powershell title="PowerShell"
     .\scripts\package_windows.ps1
     ```
 
-    Outputs `dist\VoxScreen-<version>-windows-<arch>.zip`, `dist\VoxScreen-<version>-windows-<arch>.exe`, and `dist\SHA256SUMS-windows.txt`.
+    - `dist\VoxScreen-<version>-windows-<arch>.zip` — portable archive with binary, `README.md`, and `LICENSE`.
+    - `dist\VoxScreen-<version>-windows-<arch>.exe` — standalone GUI binary.
+    - `dist\SHA256SUMS-windows.txt` — SHA-256 hashes for both artifacts.

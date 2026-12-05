@@ -2,58 +2,51 @@
   const formatBytes = (bytes) => {
     if (!Number.isFinite(bytes) || bytes <= 0) return "";
     if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    return `${Math.round(bytes / 1024)} KB`;
+    if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${bytes} B`;
   };
 
-  const hydrateReleaseLinks = () => {
-    const macBtn = document.querySelector("#dl-macos");
-    const winZipBtn = document.querySelector("#dl-win-zip");
-    const winExeBtn = document.querySelector("#dl-win-exe");
-    const macMeta = document.querySelector("#vs-mac-meta");
-    const winMeta = document.querySelector("#vs-win-meta");
-    const versionEl = document.querySelector("#vs-latest-version");
+  const hydrateReleaseTable = () => {
+    const macLink = document.querySelector("#dl-macos");
+    const winZipLink = document.querySelector("#dl-win-zip");
+    const winExeLink = document.querySelector("#dl-win-exe");
+    const sumsLink = document.querySelector("#dl-sums");
 
-    if (!macBtn && !winZipBtn && !winExeBtn && !versionEl) return;
+    if (!macLink && !winZipLink && !winExeLink && !sumsLink) return;
 
     fetch("https://api.github.com/repos/WarrenMartin/VoxScreen/releases/latest", {
       headers: { Accept: "application/vnd.github+json" },
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((rel) => {
-        if (!rel) return;
-        if (versionEl && rel.tag_name) {
-          versionEl.textContent = `${rel.tag_name} · MIT License`;
-        }
-        if (!Array.isArray(rel.assets)) return;
+        if (!rel || !Array.isArray(rel.assets)) return;
 
-        const dmg = rel.assets.find((a) => /\.dmg$/i.test(a.name));
-        const winZip = rel.assets.find((a) => /windows.*\.zip$/i.test(a.name));
-        const winExe = rel.assets.find((a) => /windows.*\.exe$/i.test(a.name));
+        const updateRow = (linkEl, asset) => {
+          if (!linkEl || !asset) return;
+          linkEl.href = asset.browser_download_url;
+          const row = linkEl.closest("tr");
+          if (!row) return;
+          const cells = row.querySelectorAll("td");
+          if (cells.length >= 4) {
+            const nameCode = cells[2].querySelector("code");
+            if (nameCode) nameCode.textContent = asset.name;
+            const sizeCode = cells[3].querySelector("code");
+            const sz = formatBytes(asset.size);
+            if (sizeCode && sz) sizeCode.textContent = sz;
+          }
+        };
 
-        if (dmg) {
-          if (macBtn) macBtn.href = dmg.browser_download_url;
-          if (macMeta) {
-            const sz = formatBytes(dmg.size);
-            macMeta.textContent = sz ? `${dmg.name} · ${sz}` : dmg.name;
-          }
-        }
-        if (winZip) {
-          if (winZipBtn) winZipBtn.href = winZip.browser_download_url;
-          if (winMeta) {
-            const sz = formatBytes(winZip.size);
-            winMeta.textContent = sz ? `${winZip.name} · ${sz}` : winZip.name;
-          }
-        }
-        if (winExe && winExeBtn) {
-          winExeBtn.href = winExe.browser_download_url;
-        }
+        updateRow(macLink, rel.assets.find((a) => /\.dmg$/i.test(a.name)));
+        updateRow(winZipLink, rel.assets.find((a) => /windows.*\.zip$/i.test(a.name)));
+        updateRow(winExeLink, rel.assets.find((a) => /windows.*\.exe$/i.test(a.name)));
+        updateRow(sumsLink, rel.assets.find((a) => /SHA256SUMS\.txt$/i.test(a.name)));
       })
       .catch(() => {});
   };
 
   if (typeof document$ !== "undefined" && document$.subscribe) {
-    document$.subscribe(hydrateReleaseLinks);
+    document$.subscribe(hydrateReleaseTable);
   } else {
-    document.addEventListener("DOMContentLoaded", hydrateReleaseLinks);
+    document.addEventListener("DOMContentLoaded", hydrateReleaseTable);
   }
 })();

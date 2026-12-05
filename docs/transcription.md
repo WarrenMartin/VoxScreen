@@ -2,19 +2,28 @@
 
 # On-Device Transcription
 
-Generate plain-text transcripts (`.txt`) and timestamped SubRip subtitles (`.srt`) completely locally with zero API keys or cloud uploads.
+Offline speech-to-text pipeline converting saved recordings into plain-text transcripts (`.txt`) and SubRip subtitles (`.srt`) with zero cloud APIs.
 
-## Companion Output Files
+## Transcription Pipeline
 
-Enable **Auto-Transcribe (.txt & .srt)** in the menu bar / system tray or **More Options...**, or invoke **Transcribe Last Recording** on demand. VoxScreen writes two companion files alongside your video:
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'background': '#000000', 'primaryColor': '#0a0a0a', 'primaryTextColor': '#ededed', 'primaryBorderColor': '#333333', 'lineColor': '#737373', 'secondaryColor': '#111111', 'tertiaryColor': '#0a0a0a', 'edgeLabelBackground': '#000000'}}}%%
+flowchart LR
+    MEDIA["Saved Recording<br/>(.mp4 / .mov)"] -->|"macOS: native/transcriber.m<br/>Windows: native/win/transcriber_win.cpp"| ENGINE["Local Speech Recognizer<br/>macOS: Speech.framework<br/>Windows: MF Decode + SAPI 5"]
+    ENGINE -->|"VsTranscriptSegment[]<br/>(start_sec, duration_sec, text)"| RUST["Rust Formatter<br/>(src/transcript.rs)"]
+    RUST --> TXT["Sibling .txt<br/>(Punctuated Plain Text)"]
+    RUST --> SRT["Sibling .srt<br/>(SubRip Timestamped Cues)"]
+```
+
+## Output Files & Format
+
+Enable **Auto-Transcribe (.txt & .srt)** in the menu bar / tray or **More Options...**, or invoke **Transcribe Last Recording** on demand. Sibling files are written next to the recording:
 
 ```text title="Output Directory"
 VoxScreen_2026-12-04_09-30-00.mp4   # Hardware H.264 + AAC recording
 VoxScreen_2026-12-04_09-30-00.txt   # Plain-text transcript
 VoxScreen_2026-12-04_09-30-00.srt   # SubRip timestamped subtitles
 ```
-
-### Example `.srt` Output
 
 ```srt title="VoxScreen_2026-12-04_09-30-00.srt"
 1
@@ -26,32 +35,29 @@ Welcome everyone to the architecture review.
 Let us walk through the audio pipeline first.
 ```
 
-## Formatting Rules (`src/transcript.rs`)
+## Cue Grouping Specification (`src/transcript.rs`)
 
-- **Plain text (`.txt`):** Prefers the recognizer's punctuated full text when available; otherwise joins segments and inserts paragraph breaks on pauses `>= 2.0 s`.
-- **SubRip (`.srt`):** Groups word/phrase segments into cues split on:
-    - Speech pauses `>= 0.9 s`
-    - Maximum `10` words per cue
-    - Maximum `46` characters per cue
-    - Maximum `5.5 s` cue duration (minimum cue duration `0.25 s`)
+| Parameter | Value | Rule |
+| --- | --- | --- |
+| **Plain-text paragraph split** | `>= 2.0 s` | Used when falling back to segment assembly (prefers punctuated `full_text` when provided). |
+| **SRT pause split** | `>= 0.9 s` | Closes current cue and starts a new cue after natural speech pauses. |
+| **SRT max words per cue** | `10` words | Keeps subtitle lines readable across players and NLEs. |
+| **SRT max characters per cue** | `46` chars | Prevents horizontal line overflow. |
+| **SRT cue duration bounds** | `0.25 s` – `5.5 s` | Enforces minimum legibility and prevents overly long cues. |
 
 ## Platform Speech Backends
 
 === "macOS"
 
-    Implemented in `native/transcriber.m` using Apple's `Speech.framework`:
-
-    - Runs `SFSpeechRecognizer` and `SFSpeechURLRecognitionRequest` on serial GCD queue `com.voxscreen.transcriber`.
-    - Sets `requiresOnDeviceRecognition = YES` whenever supported by the Mac's locale.
-    - Enables automatic punctuation (`addsPunctuation = YES`).
+    - **Module:** `native/transcriber.m` (`VsTranscriber`) on serial queue `com.voxscreen.transcriber`.
+    - **Engine:** Apple `Speech.framework` (`SFSpeechRecognizer` + `SFSpeechURLRecognitionRequest`).
+    - **Behavior:** Enables `requiresOnDeviceRecognition = YES` (when supported by locale) and `addsPunctuation = YES`, returning both `full_text` and word-level `VsTranscriptSegment` timings.
 
 === "Windows"
 
-    Implemented in `native/win/transcriber_win.cpp` using Media Foundation and `SAPI 5`:
-
-    - Decodes the recording's first audio stream via `IMFSourceReader` to a temporary 16 kHz, 16-bit mono WAV file.
-    - Runs offline dictation via `CLSID_SpInprocRecognizer` (`ISpRecoContext` + `ISpRecoGrammar`).
-    - Extracts word-level timestamps (`100 ns` ticks converted to seconds), passes segments to Rust, and deletes the temporary WAV automatically.
+    - **Module:** `native/win/transcriber_win.cpp` on a detached background worker thread with per-thread COM initialization.
+    - **Decode:** Decodes the first audio track via Media Foundation `IMFSourceReader` to a temporary `16 kHz`, 16-bit mono PCM WAV file.
+    - **Recognition:** Runs local dictation via `SAPI 5` (`CLSID_SpInprocRecognizer`, `ISpRecoContext`, `ISpRecoGrammar`), maps `100 ns` ticks to seconds, and deletes the temporary WAV on exit.
 
     !!! note "Offline Speech Language Pack"
-        Windows SAPI 5 requires an installed offline speech language pack. Install one in *Windows Settings -> Time & language -> Speech*.
+        Windows SAPI 5 requires an installed offline speech language pack under *Windows Settings -> Time & language -> Speech*.
